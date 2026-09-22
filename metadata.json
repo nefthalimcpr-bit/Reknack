@@ -1,0 +1,6 @@
+{
+  "name": "Reknack",
+  "description": "An interactive, gamified simulation sandbox for marketing professionals to practice strategies in a dynamic, AI-driven market environment.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,96 @@
+export interface QualityImprovement {
+  id: string;
+  name: string;
+  cost: number;
+  isUnlocked: boolean;
+  desc: string;
+}
+
+export interface Promotion {
+  id: string;
+  type: 'discount' | 'event' | 'package';
+  name: string;
+  cost: number;
+  isActive: boolean;
+  desc: string;
+}
+
+export interface CatalogItem {
+  id: string;
+  name: string;
+  price: number;
+  description: string;
+  type: 'core' | 'addon';
+  seasonality: string;
+  promoBudget: number;
+  isActive: boolean;
+  demandCurve: number[];
+  improvements: QualityImprovement[];
+  promotions: Promotion[];
+}
+
+export interface SimulationResults {
+  execution_status: {
+    success: boolean;
+    error_message?: string;
+  };
+  cmo_briefing: {
+    from: string;
+    channel: string;
+    subject_or_header: string;
+    monthly_goal: string;
+    target_priority: string;
+    feedback_and_encouragement: string;
+    strategic_insight: string;
+    active_recall_challenge: string;
+  };
+  simulation_results: {
+    metrics: {
+      impressions: number;
+      leads_generated: number;
+      conversion_rate: number;
+      total_revenue: number;
+      customer_acquisition_cost: number;
+    };
+    resource_state: {
+      remaining_budget: number;
+      available_hours: number;
+      stress_index: number;
+    };
+    gamification: {
+      xp_earned: number;
+      stat_points_available: number;
+    };
+    customer_feedback_samples: Array<{
+      avatar: string;
+      segment: string;
+      action_taken: string;
+      reasoning: string;
+    }>;
+  };
+}
+
+export interface GameState {
+  budget: number;
+  xp: number;
+  turn: number;
+  stress: number;
+  victoryPoints: number;
+  unlockedTools: string[];
+  toolTiers: Record<string, number>;
+  toolDiscounts: string[];
+  hiredTeam: string[];
+  freelanceHours: number;
+  advancedActions: Array<{id: string, name: string, baseHours: number, cost: number, desc: string}>;
+  insightLevels: Record<string, number>;
+  unallocatedStats: number;
+  goals: {
+    oneMonth: { revenue: number; mqls: number; description: string } | null;
+    threeMonth: { revenue: number; mqls: number; description: string } | null;
+  };
+  kpis: {
+    revenue: number;
+    mqls: number;
+    satisfaction: number;
+  };
+}
