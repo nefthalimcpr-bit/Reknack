@@ -15,6 +15,14 @@ export interface Promotion {
   desc: string;
 }
 
+export interface StackableBonus {
+  id: string;
+  name: string;
+  perceivedValue: number;
+  active: boolean;
+  desc: string;
+}
+
 export interface CatalogItem {
   id: string;
   name: string;
@@ -27,6 +35,12 @@ export interface CatalogItem {
   demandCurve: number[];
   improvements: QualityImprovement[];
   promotions: Promotion[];
+  // $100M Grand Slam Offer attributes
+  targetAvatarId?: string;
+  tangibleOutcome?: string;
+  guaranteeType?: 'none' | 'guar_30day' | 'guar_performance' | 'guar_keep_bonuses' | 'guar_conditional_60';
+  bonuses?: StackableBonus[];
+  scarcityUrgency?: 'none' | 'cohort_cap' | 'fast_action_deadline' | 'limited_onboarding';
 }
 
 export interface SimulationResults {

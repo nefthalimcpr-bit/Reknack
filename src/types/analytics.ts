@@ -83,6 +83,54 @@ export interface PillarMetrics {
   };
 }
 
+export interface PillarImpactDriver {
+  actionName: string;
+  category: string;
+  impactDescription: string;
+  leverType: 'Action Selected' | 'Lead Engine Lever' | 'Team Skill Match' | 'Tool Automation' | 'Resource Bottleneck';
+  isPositive: boolean;
+}
+
+export interface PillarKPIItem {
+  id: string;
+  name: string;
+  value: string | number;
+  baseline: string | number;
+  deltaPercent: number;
+  unit?: string;
+  status: 'positive' | 'neutral' | 'negative';
+  description?: string;
+}
+
+export interface PillarChannelData {
+  id: 'social_awareness' | 'web_lead_capture' | 'paid_advertising' | 'email_nurture' | 'direct_sales_pipeline';
+  title: string;
+  channelSubtitle: string;
+  category: 'Marketing & Sales';
+  statusSummary: string;
+  overallTrajectory: 'high_growth' | 'moderate_growth' | 'stable' | 'declining';
+  growthRatePercent: number;
+  primaryMetric: string;
+  primaryValue: string;
+  kpis: PillarKPIItem[];
+  trajectoryHistory: Array<{
+    period: string;
+    value: number;
+    benchmark: number;
+    growthPercent: number;
+  }>;
+  impactDrivers: {
+    growthDrivers: PillarImpactDriver[];
+    bottlenecks: PillarImpactDriver[];
+  };
+  leadEngineTie: {
+    targetSegmentName: string;
+    avatarHookAlignment: string;
+    activeLevers: string[];
+    recommendation: string;
+  };
+}
+
 export interface SimulationAdjustment {
   channel: string;
   variable: string;
