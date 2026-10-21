@@ -1,9 +1,18 @@
+export interface SubMarket {
+  id: string;
+  name: string;
+  description: string;
+  expectedAov: number;
+  priorityLevel: 'High' | 'Medium' | 'Growth';
+}
+
 export interface TargetSegment {
   id: string;
   name: string;
   tagline: string;
   tam: number; // in USD or account count
   accountCount: number;
+  subMarkets?: SubMarket[];
   icp: {
     firmographics: string;
     decisionMakers: string;

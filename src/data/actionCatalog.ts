@@ -1,4 +1,4 @@
-import { BusinessAction, Employee, ManagerProfile, SystemTool } from '../types/zeroBasedTypes';
+import { BusinessAction, Employee, ManagerProfile, SystemTool, TacticChannel } from '../types/zeroBasedTypes';
 
 // ==========================================
 // 1. ACTIVE CORE TEAM (Permanent Salaried Staff)
@@ -12,7 +12,7 @@ export const CORE_ACTIVE_TEAM: Employee[] = [
     marketingSpecialization: 'CAMPAIGNS',
     preferenceCategory: 'MARKETING',
     availableHours: 40,
-    assignedHours: 20,
+    assignedHours: 0,
     isFreelancer: false
   },
   {
@@ -23,7 +23,7 @@ export const CORE_ACTIVE_TEAM: Employee[] = [
     preferenceCategory: 'ADMINISTRATION',
     adminSpecialization: 'FINANCE',
     availableHours: 40,
-    assignedHours: 20,
+    assignedHours: 0,
     isFreelancer: false
   },
   {
@@ -34,7 +34,7 @@ export const CORE_ACTIVE_TEAM: Employee[] = [
     marketingSpecialization: 'COMMUNITY',
     preferenceCategory: 'MARKETING',
     availableHours: 40,
-    assignedHours: 20,
+    assignedHours: 0,
     isFreelancer: false
   },
   {
@@ -45,7 +45,7 @@ export const CORE_ACTIVE_TEAM: Employee[] = [
     adminSpecialization: 'HR',
     preferenceCategory: 'OPERATIONS',
     availableHours: 40,
-    assignedHours: 15,
+    assignedHours: 0,
     isFreelancer: false
   }
 ];
@@ -253,7 +253,7 @@ function getToolsMultiplier(activeTools: SystemTool[]): number {
 // ==========================================
 // 4. UNIFIED BUSINESS ACTION CATALOG
 // ==========================================
-export const UNIFIED_ACTION_CATALOG: BusinessAction[] = [
+const RAW_ACTION_CATALOG: any[] = [
   // ----------------------------------------
   // CATEGORY: MARKETING (Marketing, Community & Sales Focus)
   // ----------------------------------------
@@ -268,7 +268,7 @@ export const UNIFIED_ACTION_CATALOG: BusinessAction[] = [
     requiredManagerSkillLevel: 1,
     reqStats: { creativity: 2, persuasion: 1 },
     upfrontCost: 0,
-    allocatedManagerFocus: 3,
+    allocatedManagerFocus: 0,
     assignedEmployeeIds: [],
     calculatePerformance: (focus, empHours, activeTools, skillLevel) => {
       const effort = focus + empHours * 0.85;
@@ -293,8 +293,8 @@ export const UNIFIED_ACTION_CATALOG: BusinessAction[] = [
     requiredManagerSkillLevel: 1,
     reqStats: { creativity: 1, strategy: 2 },
     upfrontCost: 0,
-    allocatedManagerFocus: 2,
-    assignedEmployeeIds: ['emp_elena'],
+    allocatedManagerFocus: 0,
+    assignedEmployeeIds: [],
     calculatePerformance: (focus, empHours, activeTools, skillLevel) => {
       const effort = focus + empHours * 0.8;
       const toolMult = getToolsMultiplier(activeTools);
@@ -318,8 +318,8 @@ export const UNIFIED_ACTION_CATALOG: BusinessAction[] = [
     requiredManagerSkillLevel: 1,
     reqStats: { creativity: 4, strategy: 3, persuasion: 3 },
     upfrontCost: 0,
-    allocatedManagerFocus: 6,
-    assignedEmployeeIds: ['emp_elena'],
+    allocatedManagerFocus: 0,
+    assignedEmployeeIds: [],
     calculatePerformance: (focus, empHours, activeTools, skillLevel) => {
       const effort = focus + empHours * 0.95;
       const toolMult = getToolsMultiplier(activeTools);
@@ -344,7 +344,7 @@ export const UNIFIED_ACTION_CATALOG: BusinessAction[] = [
     requiredManagerSkillLevel: 1,
     reqStats: { strategy: 1, persuasion: 2 },
     upfrontCost: 0,
-    allocatedManagerFocus: 2,
+    allocatedManagerFocus: 0,
     assignedEmployeeIds: [],
     calculatePerformance: (focus, empHours, activeTools, skillLevel) => {
       const effort = focus + empHours * 0.85;
@@ -369,7 +369,7 @@ export const UNIFIED_ACTION_CATALOG: BusinessAction[] = [
     requiredManagerSkillLevel: 1,
     reqStats: { persuasion: 3, strategy: 1 },
     upfrontCost: 0,
-    allocatedManagerFocus: 4,
+    allocatedManagerFocus: 0,
     assignedEmployeeIds: [],
     calculatePerformance: (focus, empHours, activeTools, skillLevel) => {
       const effort = focus + empHours * 0.9;
@@ -532,8 +532,8 @@ export const UNIFIED_ACTION_CATALOG: BusinessAction[] = [
     baseFocusHoursRequired: 18,
     requiredManagerSkillLevel: 1,
     upfrontCost: 0,
-    allocatedManagerFocus: 6,
-    assignedEmployeeIds: ['emp_sofia'],
+    allocatedManagerFocus: 0,
+    assignedEmployeeIds: [],
     calculatePerformance: (focus, empHours, activeTools, skillLevel) => {
       const effort = focus + empHours * 0.9;
       const toolMult = getToolsMultiplier(activeTools);
@@ -556,7 +556,7 @@ export const UNIFIED_ACTION_CATALOG: BusinessAction[] = [
     baseFocusHoursRequired: 10,
     requiredManagerSkillLevel: 1,
     upfrontCost: 0,
-    allocatedManagerFocus: 4,
+    allocatedManagerFocus: 0,
     assignedEmployeeIds: [],
     calculatePerformance: (focus, empHours, activeTools, skillLevel) => {
       const effort = focus + empHours * 0.85;
@@ -607,7 +607,7 @@ export const UNIFIED_ACTION_CATALOG: BusinessAction[] = [
     requiredManagerSkillLevel: 1,
     reqStats: { persuasion: 5, strategy: 3 },
     upfrontCost: 0,
-    allocatedManagerFocus: 4,
+    allocatedManagerFocus: 0,
     assignedEmployeeIds: [],
     calculatePerformance: (focus, empHours, activeTools, skillLevel) => {
       const effort = focus + empHours * 0.95;
@@ -656,8 +656,8 @@ export const UNIFIED_ACTION_CATALOG: BusinessAction[] = [
     requiredManagerSkillLevel: 2,
     reqStats: { technical: 5, strategy: 3, persuasion: 2 },
     upfrontCost: 50,
-    allocatedManagerFocus: 4,
-    assignedEmployeeIds: ['emp_marcus'],
+    allocatedManagerFocus: 0,
+    assignedEmployeeIds: [],
     calculatePerformance: (focus, empHours, activeTools, skillLevel) => {
       const effort = focus + empHours * 0.95;
       const toolMult = getToolsMultiplier(activeTools);
@@ -704,8 +704,8 @@ export const UNIFIED_ACTION_CATALOG: BusinessAction[] = [
     baseFocusHoursRequired: 10,
     requiredManagerSkillLevel: 1,
     upfrontCost: 0,
-    allocatedManagerFocus: 3,
-    assignedEmployeeIds: ['emp_david'],
+    allocatedManagerFocus: 0,
+    assignedEmployeeIds: [],
     calculatePerformance: (focus, empHours, activeTools, skillLevel) => {
       const effort = focus + empHours * 0.9;
       const toolMult = getToolsMultiplier(activeTools);
@@ -773,7 +773,7 @@ export const UNIFIED_ACTION_CATALOG: BusinessAction[] = [
     baseFocusHoursRequired: 8,
     requiredManagerSkillLevel: 1,
     upfrontCost: 0,
-    allocatedManagerFocus: 4,
+    allocatedManagerFocus: 0,
     assignedEmployeeIds: [],
     calculatePerformance: (focus, empHours, activeTools, skillLevel) => {
       const effort = focus + empHours * 0.95;
@@ -832,6 +832,36 @@ export const UNIFIED_ACTION_CATALOG: BusinessAction[] = [
     }
   }
 ];
+
+const ACTION_CHANNELS_MAP: Record<string, TacticChannel[]> = {
+  act_short_form: ['PAID_SOCIAL'],
+  act_organic_social: ['PAID_SOCIAL', 'COMMUNITY'],
+  act_multimedia_content: ['SEO', 'PODCAST'],
+  act_email_broadcast: ['EMAIL_NURTURE'],
+  act_dm_outreach: ['COMMUNITY', 'PAID_SOCIAL'],
+  act_auto_email: ['EMAIL_NURTURE'],
+  act_paid_search: ['SEO', 'PAID_SOCIAL'],
+  act_paid_social_retarget: ['PAID_SOCIAL'],
+  act_b2b_webinar: ['COMMUNITY', 'PAID_SOCIAL'],
+  act_omnichannel: ['PAID_SOCIAL', 'SEO', 'EMAIL_NURTURE'],
+  act_studio_video: ['PAID_SOCIAL', 'PODCAST'],
+  act_community_outreach: ['COMMUNITY'],
+  act_referral_prog: ['COMMUNITY'],
+  act_community_events: ['COMMUNITY'],
+  act_sales_closing_pipeline: ['EMAIL_NURTURE', 'PAID_SOCIAL'],
+  act_b2b_sales_outbound: ['PAID_SOCIAL', 'COMMUNITY'],
+  act_seo_blog: ['SEO'],
+  act_lifecycle: ['EMAIL_NURTURE', 'COMMUNITY'],
+};
+
+export const UNIFIED_ACTION_CATALOG: BusinessAction[] = RAW_ACTION_CATALOG.map(action => ({
+  ...action,
+  name: action.title,
+  baseFocusHours: action.baseFocusHoursRequired,
+  baseBudgetCost: action.upfrontCost,
+  supportedChannels: ACTION_CHANNELS_MAP[action.id] || ['SEO'],
+  assignedStaffId: action.assignedEmployeeIds?.[0]
+}));
 
 // ==========================================
 // 5. MANAGER PROFILE

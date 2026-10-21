@@ -28,6 +28,12 @@ export interface ActionAuditLog {
   intendedGoal: string;
   actualImpactSummary: string;
   tradeOffObserved: string;
+  // Granular per-tactic audit entries
+  tacticId?: string;
+  tacticName?: string;
+  actualImpact?: string;
+  efficiencyDiagnostic?: string;
+  alignmentScore?: string;
 }
 
 export interface SkillGapAnalysis {

@@ -28,7 +28,8 @@ import {
   ChevronRight,
   Briefcase,
   Crosshair,
-  Check
+  Check,
+  Wrench
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -47,7 +48,8 @@ import {
   ACTIVE_STRATEGIES_DATA,
   PILLAR_METRICS_DATA,
   DEFAULT_PRESET_SCENARIOS,
-  getPillarChannelsData
+  getPillarChannelsData,
+  normalizeSegmentId
 } from '../data/analyticsData';
 import { 
   TargetSegment, 
@@ -65,7 +67,12 @@ interface GrowthAnalyticsEngineProps {
   selectedActions?: string[];
   selectedTools?: string[];
   gameState?: GameState;
+  activeTargetSegment?: string;
+  onSelectTargetSegment?: (segmentId: string) => void;
   onNavigateTab?: (tabName: string) => void;
+  prioritizedKpis?: Record<string, { kpiName: string; kpiValue: string; channelName: string; deltaPercent?: number }>;
+  onPrioritizeKpi?: (channelId: string, kpiId: string, kpiName: string, kpiValue: string, channelName: string) => void;
+  onPrioritizeOpportunity?: (actionName: string, leverType: string, channelName: string) => void;
 }
 
 export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
@@ -73,32 +80,50 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
   selectedActions = [],
   selectedTools = [],
   gameState,
-  onNavigateTab
+  activeTargetSegment,
+  onSelectTargetSegment,
+  onNavigateTab,
+  prioritizedKpis = {},
+  onPrioritizeKpi,
+  onPrioritizeOpportunity
 }) => {
   // Navigation & Segment selection
   const [activeMode, setActiveMode] = useState<EngineMode>('matrix');
   const [matrixDisplayMode, setMatrixDisplayMode] = useState<MatrixDisplayMode>('both');
   
-  // Read initial segment from localStorage or fallback to default
+  // Read initial segment from props, localStorage or fallback to default
   const [selectedSegmentId, setSelectedSegmentId] = useState<string>(() => {
+    if (activeTargetSegment) {
+      return normalizeSegmentId(activeTargetSegment);
+    }
     try {
       const saved = localStorage.getItem('lead_engine_target_segment');
-      if (saved && TARGET_SEGMENTS_DATA.some(s => s.id === saved)) {
-        return saved;
+      if (saved) {
+        return normalizeSegmentId(saved);
       }
     } catch {
       // ignore
     }
-    return 'seg_88f92a1b-3c4d';
+    return 'millennials';
   });
 
+  // Keep synced with parent active target segment from Lead Engine / Target Market
+  useEffect(() => {
+    if (activeTargetSegment) {
+      const norm = normalizeSegmentId(activeTargetSegment);
+      setSelectedSegmentId(norm);
+    }
+  }, [activeTargetSegment]);
+
   const handleSelectSegment = (id: string) => {
-    setSelectedSegmentId(id);
+    const norm = normalizeSegmentId(id);
+    setSelectedSegmentId(norm);
     try {
-      localStorage.setItem('lead_engine_target_segment', id);
+      localStorage.setItem('lead_engine_target_segment', norm);
     } catch {
       // ignore
     }
+    onSelectTargetSegment?.(norm);
   };
 
   const activeSegment: TargetSegment =
@@ -137,6 +162,12 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
       }
       return updated;
     });
+
+    const targetPillar = basePillarChannels.find(p => p.id === channelId);
+    const targetKpi = targetPillar?.kpis.find(k => k.id === kpiId);
+    if (targetPillar && targetKpi) {
+      onPrioritizeKpi?.(channelId, kpiId, targetKpi.name, targetKpi.value, targetPillar.title);
+    }
   };
 
   // Enhance pillar channels with player's selected primary KPI to tackle
@@ -291,14 +322,14 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
         );
       case 'moderate_growth':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black bg-blue-500/10 text-blue-700 border border-blue-500/20">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black bg-[#E0F4ED] text-[#183A27] border border-[#429E69]/30">
             <ArrowUpRight className="w-3.5 h-3.5" />
             +{rate}% Steady Growth
           </span>
         );
       case 'stable':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black bg-slate-500/10 text-slate-700 border border-slate-500/20">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black bg-[#E1E7E4] text-[#183A27] border border-[#183A27]/20">
             <TrendingUp className="w-3.5 h-3.5" />
             +{rate}% Stable
           </span>
@@ -306,7 +337,7 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
       case 'declining':
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black bg-amber-500/10 text-amber-700 border border-amber-500/20">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black bg-[#F2FBF8] text-[#2D6A4F] border border-[#E1E7E4]">
             <ArrowDownRight className="w-3.5 h-3.5" />
             {rate}% Softening
           </span>
@@ -320,20 +351,11 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
       <div className="p-6 bg-[var(--surface)] rounded-2xl border-2 border-[var(--border)] shadow-[0_8px_0_var(--border)]">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-blue-500/10 text-blue-600 border border-blue-500/30">
-                Marketing & Sales Analytics
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-emerald-500/10 text-emerald-700 border border-emerald-500/30 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                Lead Engine Plan Grounded
-              </span>
-            </div>
-            <h1 className="text-xl lg:text-2xl font-black tracking-tight text-[var(--ink)]">
-              Growth Analytics Engine
+            <h1 className="text-xl lg:text-2xl font-black tracking-tight text-[var(--ink)] font-poppins">
+              Analytics
             </h1>
             <p className="text-xs text-[var(--ink-muted)] mt-1 max-w-3xl">
-              Consolidated Five-Pillar performance matrix for marketing and sales channels. Track primary KPIs, trajectory direction, and the concrete actions driving growth or bottlenecks.
+              Consolidated Five-Pillar performance matrix for marketing and sales channels. Track primary KPIs, trajectory direction, and positive growth drivers & bottlenecks in direct concordance with your selected Target Market.
             </p>
           </div>
 
@@ -343,7 +365,7 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
               onClick={() => setActiveMode('matrix')}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${
                 activeMode === 'matrix'
-                  ? 'bg-blue-600 text-white shadow-sm'
+                  ? 'bg-[var(--ink)] text-white shadow-sm'
                   : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
               }`}
             >
@@ -354,7 +376,7 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
               onClick={() => setActiveMode('attribution')}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${
                 activeMode === 'attribution'
-                  ? 'bg-blue-600 text-white shadow-sm'
+                  ? 'bg-[var(--ink)] text-white shadow-sm'
                   : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
               }`}
             >
@@ -365,7 +387,7 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
               onClick={() => setActiveMode('scenarios')}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${
                 activeMode === 'scenarios'
-                  ? 'bg-blue-600 text-white shadow-sm'
+                  ? 'bg-[var(--ink)] text-white shadow-sm'
                   : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
               }`}
             >
@@ -375,12 +397,12 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
           </div>
         </div>
 
-        {/* Lead Engine Plan Target Segment Connection Bar */}
+        {/* Target Segment Connection Bar */}
         <div className="mt-5 pt-4 border-t border-[var(--border)] flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]">
-              <Target className="w-4 h-4 text-blue-600" />
-              <span>Target Segment:</span>
+              <Target className="w-4 h-4 text-[var(--accent)]" />
+              <span>Target Segment (Solo Focus):</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {TARGET_SEGMENTS_DATA.map((seg) => {
@@ -391,7 +413,7 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                     onClick={() => handleSelectSegment(seg.id)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border flex items-center gap-1.5 ${
                       isSelected
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                        ? 'bg-[var(--accent)] text-white border-[var(--accent)] shadow-sm'
                         : 'bg-[var(--canvas)] text-[var(--ink-muted)] border-[var(--border)] hover:text-[var(--ink)] hover:bg-[var(--surface)]'
                     }`}
                   >
@@ -405,18 +427,18 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
 
           <div className="flex items-center gap-2 self-start md:self-auto">
             <button
-              onClick={() => onNavigateTab?.('Business')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--canvas)] hover:bg-blue-500/10 text-blue-600 hover:text-blue-700 text-xs font-bold border border-blue-500/30 transition-all"
-              title="Open Lead Engine Plan & Strategic Levers"
+              onClick={() => onNavigateTab?.('Target Market')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--canvas)] hover:bg-[var(--accent-soft)] text-[var(--ink)] text-xs font-bold border border-[var(--border)] transition-all"
+              title="Open Target Market Insights"
             >
-              <Briefcase className="w-3.5 h-3.5" />
-              <span>Lead Engine Plan & Levers</span>
-              <ExternalLink className="w-3 h-3" />
+              <Target className="w-3.5 h-3.5 text-[var(--accent)]" />
+              <span>Target Market Insights</span>
+              <ExternalLink className="w-3 h-3 text-[var(--ink-muted)]" />
             </button>
             {activeMode === 'matrix' && (
               <button
                 onClick={() => setShowSaveModal(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--accent)] hover:opacity-90 text-white text-xs font-bold shadow-sm transition-all"
               >
                 <BookmarkPlus className="w-3.5 h-3.5" />
                 <span>Save Scenario</span>
@@ -425,17 +447,60 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
           </div>
         </div>
 
-        {/* Selected Segment Context Banner */}
-        <div className="mt-3.5 p-3 rounded-xl bg-[var(--canvas)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2 text-[var(--ink-muted)]">
-            <span className="font-bold text-[var(--ink)]">{activeSegment.name}:</span>
-            <span>{activeSegment.tagline}</span>
+        {/* Selected Segment Context Banner with Horizontal Buyer Personas */}
+        <div className="mt-3.5 p-4 rounded-xl bg-[var(--canvas)] border border-[var(--border)] space-y-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="font-extrabold text-[var(--ink)] text-sm font-poppins">{activeSegment.name}</span>
+              <span className="text-[var(--ink-muted)]">• {activeSegment.tagline}</span>
+            </div>
+            <div className="flex items-center gap-3 font-mono text-[10px] text-[var(--ink-muted)]">
+              <span>TAM: <strong className="text-[var(--ink)]">${(activeSegment.tam / 1000000).toFixed(0)}M</strong></span>
+              <span>Avg Deal: <strong className="text-[var(--ink)]">${activeSegment.icp.avgDealSize.toLocaleString()}</strong></span>
+              <span>Sales Cycle: <strong className="text-[var(--ink)]">{activeSegment.icp.salesCycleDays} Days</strong></span>
+            </div>
           </div>
-          <div className="flex items-center gap-3 font-mono text-[11px] text-[var(--ink-muted)]">
-            <span>TAM: <strong className="text-[var(--ink)]">${(activeSegment.tam / 1000000).toFixed(0)}M</strong></span>
-            <span>Avg Deal: <strong className="text-[var(--ink)]">${activeSegment.icp.avgDealSize.toLocaleString()}</strong></span>
-            <span>Sales Cycle: <strong className="text-[var(--ink)]">{activeSegment.icp.salesCycleDays} Days</strong></span>
-          </div>
+
+          {/* HORIZONTAL SEGMENTATION BUYER PERSONAS */}
+          {activeSegment.subMarkets && activeSegment.subMarkets.length > 0 && (
+            <div className="pt-3 border-t border-[var(--border)] space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink)] flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-[var(--accent)]" />
+                  Segmentation (Buyer Personas)
+                </span>
+                <span className="text-[10px] font-mono text-[var(--ink-muted)]">
+                  {activeSegment.subMarkets.length} Horizontal Personas
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {activeSegment.subMarkets.map(sub => (
+                  <div
+                    key={sub.id}
+                    className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] flex items-center justify-between gap-3 shadow-2xs hover:border-[var(--accent)] transition-all"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-[var(--accent)] shrink-0"></span>
+                        <span className="text-xs font-bold text-[var(--ink)] truncate font-poppins">{sub.name}</span>
+                      </div>
+                      <span className="text-[10px] text-[var(--ink-muted)] block truncate mt-0.5">
+                        {sub.description || 'Key economic buyer persona for acquisition'}
+                      </span>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[var(--accent-soft)] text-[var(--ink)] block">
+                        ${sub.expectedAov.toLocaleString()} AOV
+                      </span>
+                      <span className="text-[10px] font-bold text-[var(--ink-muted)] block mt-0.5">
+                        {sub.priorityLevel} Priority
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -465,7 +530,7 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                 value={newScenarioName}
                 onChange={(e) => setNewScenarioName(e.target.value)}
                 placeholder={`e.g., Q4 ${activeSegment.name} Expansion`}
-                className="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--canvas)] border border-[var(--border)] text-[var(--ink)] focus:outline-hidden focus:border-blue-500"
+                className="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--canvas)] border border-[var(--border)] text-[var(--ink)] focus:outline-hidden focus:border-[#429E69]"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
@@ -477,7 +542,7 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
               </button>
               <button
                 onClick={handleSaveCurrentSnapshot}
-                className="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
+                className="px-4 py-2 text-xs font-bold rounded-xl bg-[var(--accent)] hover:bg-[#2D6A4F] text-white shadow-xs"
               >
                 Confirm & Save Scenario
               </button>
@@ -497,7 +562,7 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
               <span className="text-xs font-black uppercase text-[var(--ink)] tracking-wider">
                 Unified Category: Marketing & Sales
               </span>
-              <span className="text-[10px] text-[var(--ink-muted)] hidden md:inline">
+              <span className="text-xs text-[var(--ink-muted)] hidden md:inline">
                 • 5 Core Funnel Pillars with KPIs, Trajectories & Action Impact Drivers
               </span>
             </div>
@@ -507,7 +572,7 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                 onClick={() => setMatrixDisplayMode('both')}
                 className={`flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-lg transition-all ${
                   matrixDisplayMode === 'both'
-                    ? 'bg-blue-600 text-white shadow-xs'
+                    ? 'bg-[var(--accent)] text-white shadow-xs'
                     : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                 }`}
               >
@@ -518,7 +583,7 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                 onClick={() => setMatrixDisplayMode('table')}
                 className={`flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-lg transition-all ${
                   matrixDisplayMode === 'table'
-                    ? 'bg-blue-600 text-white shadow-xs'
+                    ? 'bg-[var(--accent)] text-white shadow-xs'
                     : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                 }`}
               >
@@ -529,7 +594,7 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                 onClick={() => setMatrixDisplayMode('cards')}
                 className={`flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-lg transition-all ${
                   matrixDisplayMode === 'cards'
-                    ? 'bg-blue-600 text-white shadow-xs'
+                    ? 'bg-[var(--accent)] text-white shadow-xs'
                     : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                 }`}
               >
@@ -540,11 +605,11 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
           </div>
 
           {/* Active Objectives: Primary KPIs to Tackle (Fed into Upcoming Milestone Goals) */}
-          <div className="p-4 bg-[var(--surface)] rounded-2xl border-2 border-blue-500/30 shadow-[0_4px_0_var(--border)]">
+          <div className="p-4 bg-[var(--surface)] rounded-2xl border-2 border-[#429E69]/30 shadow-[0_4px_0_var(--border)]">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-600 text-white flex items-center gap-1">
+                  <span className="px-2 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-[var(--accent)] text-white flex items-center gap-1">
                     <Crosshair className="w-3 h-3" />
                     Focus Target Objectives
                   </span>
@@ -552,21 +617,21 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                     Primary KPIs Selected to Tackle (Milestone Objectives)
                   </h3>
                 </div>
-                <p className="text-[11px] text-[var(--ink-muted)] mt-0.5">
+                <p className="text-xs text-[var(--ink-muted)] mt-0.5">
                   Toggle any KPI in the cards below to adjust the primary objective to tackle for each channel.
                 </p>
               </div>
-              <span className="text-[10px] font-mono font-bold text-blue-700 bg-blue-500/10 px-2.5 py-1 rounded-xl border border-blue-500/20 self-start md:self-auto flex items-center gap-1">
-                <Target className="w-3 h-3 text-blue-600" />
+              <span className="text-xs font-mono font-bold text-[#183A27] bg-[#E0F4ED] px-2.5 py-1 rounded-xl border border-[#429E69]/30 self-start md:self-auto flex items-center gap-1">
+                <Target className="w-3 h-3 text-[var(--accent)]" />
                 5 Channel Targets Active
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
               {pillarChannels.map((p, pIdx) => (
-                <div key={p.id} className="p-2.5 rounded-xl bg-[var(--canvas)] border border-blue-500/20 flex flex-col justify-between">
+                <div key={p.id} className="p-2.5 rounded-xl bg-[var(--canvas)] border border-[#429E69]/20 flex flex-col justify-between">
                   <div>
-                    <span className="text-[9px] font-mono uppercase text-[var(--ink-muted)] block truncate">
+                    <span className="text-xs font-mono uppercase text-[var(--ink-muted)] block truncate">
                       Pillar {pIdx + 1}: {p.title}
                     </span>
                     <span className="text-xs font-black text-[var(--ink)] block truncate mt-0.5">
@@ -574,10 +639,10 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                     </span>
                   </div>
                   <div className="mt-2 pt-1.5 border-t border-[var(--border)] flex items-center justify-between">
-                    <span className="text-sm font-mono font-black text-blue-600">
+                    <span className="text-sm font-mono font-black text-[#183A27]">
                       {p.primaryValue}
                     </span>
-                    <span className="text-[8px] font-bold px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-700 border border-blue-500/20">
+                    <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-[#E0F4ED] text-[#183A27] border border-[#429E69]/20">
                       Target
                     </span>
                   </div>
@@ -592,14 +657,14 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                 <div>
                   <h3 className="text-base font-black text-[var(--ink)] flex items-center gap-2">
-                    <TableIcon className="w-4 h-4 text-blue-600" />
+                    <TableIcon className="w-4 h-4 text-[var(--accent)]" />
                     Five-Pillar Marketing & Sales Trajectory Matrix
                   </h3>
                   <p className="text-xs text-[var(--ink-muted)] mt-0.5">
                     Side-by-side performance summary comparing current KPIs, trajectory direction, and primary impact factors.
                   </p>
                 </div>
-                <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-blue-500/10 text-blue-600 border border-blue-500/20 self-start sm:self-auto">
+                <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-[#E0F4ED] text-[#183A27] border border-[#429E69]/30 self-start sm:self-auto">
                   Target: {activeSegment.name}
                 </span>
               </div>
@@ -607,12 +672,12 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b-2 border-[var(--border)] text-[var(--ink-muted)] font-mono uppercase text-[10px]">
+                    <tr className="border-b-2 border-[var(--border)] text-[var(--ink-muted)] font-mono uppercase text-xs">
                       <th className="pb-3 font-bold">Marketing & Sales Pillar</th>
-                      <th className="pb-3 font-bold">Primary KPI (Target to Tackle)</th>
+                      <th className="pb-3 font-bold">Primary KPI (Prioritized)</th>
                       <th className="pb-3 font-bold">Baseline</th>
                       <th className="pb-3 font-bold">KPI Trajectory</th>
-                      <th className="pb-3 font-bold min-w-[220px]">What Impacted This KPI (Actions / Levers)</th>
+                      <th className="pb-3 font-bold min-w-[220px]">What Impacted This KPI (Growth Levers)</th>
                       <th className="pb-3 font-bold">Lead Engine Alignment</th>
                     </tr>
                   </thead>
@@ -628,17 +693,17 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                           {/* Pillar Name & Subtitle */}
                           <td className="py-4 font-bold">
                             <div className="flex items-center gap-2.5">
-                              <div className="p-2 rounded-xl bg-blue-500/10 text-blue-600 border border-blue-500/20 shrink-0">
+                              <div className="p-2 rounded-xl bg-[#E0F4ED] text-[#183A27] border border-[#429E69]/30 shrink-0">
                                 <Icon className="w-4 h-4" />
                               </div>
                               <div>
-                                <span className="text-[10px] font-mono text-[var(--ink-muted)] block uppercase">
-                                  Pillar {idx + 1}
+                                <span className="text-xs font-mono text-[var(--ink-muted)] block uppercase">
+                                  Channel {idx + 1}
                                 </span>
                                 <span className="text-xs font-black text-[var(--ink)] block">
                                   {pillar.title}
                                 </span>
-                                <span className="text-[10px] text-[var(--ink-muted)] block">
+                                <span className="text-xs text-[var(--ink-muted)] block">
                                   {pillar.channelSubtitle}
                                 </span>
                               </div>
@@ -651,11 +716,11 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                               <span className="font-mono font-black text-sm text-[var(--ink)] block">
                                 {pillar.primaryValue}
                               </span>
-                              <span className="px-1.5 py-0.2 rounded text-[8px] font-bold bg-blue-500/10 text-blue-700 border border-blue-500/20">
-                                Tackle Target
+                              <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-[#E0F4ED] text-[#183A27] border border-[#429E69]/30">
+                                Prioritized
                               </span>
                             </div>
-                            <span className="text-[10px] text-[var(--ink-muted)] block">
+                            <span className="text-xs text-[var(--ink-muted)] block">
                               {pillar.primaryMetric}
                             </span>
                           </td>
@@ -674,12 +739,12 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                           <td className="py-4">
                             <div className="space-y-1">
                               {primaryGrowthDriver && (
-                                <div className="text-xs font-bold text-emerald-700 flex items-center gap-1">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                                <div className="text-xs font-bold text-[#183A27] flex items-center gap-1">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] shrink-0"></span>
                                   <span>{primaryGrowthDriver.actionName}</span>
                                 </div>
                               )}
-                              <p className="text-[11px] text-[var(--ink-muted)] line-clamp-2 leading-relaxed">
+                              <p className="text-xs text-[var(--ink-muted)] line-clamp-2 leading-relaxed">
                                 {primaryGrowthDriver?.impactDescription || pillar.statusSummary}
                               </p>
                             </div>
@@ -687,8 +752,8 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
 
                           {/* Lead Engine Alignment */}
                           <td className="py-4">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-[var(--canvas)] border border-[var(--border)] text-[var(--ink)]">
-                              <CheckCircle2 className="w-3 h-3 text-blue-600" />
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-[var(--canvas)] border border-[var(--border)] text-[var(--ink)]">
+                              <CheckCircle2 className="w-3 h-3 text-[var(--accent)]" />
                               {pillar.leadEngineTie.activeLevers[0] || 'Grounded'}
                             </span>
                           </td>
@@ -704,7 +769,7 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
           {/* 2. DEEP-DIVE PERFORMANCE CARDS FOR ALL 5 PILLARS */}
           {(matrixDisplayMode === 'both' || matrixDisplayMode === 'cards') && (
             <div className="space-y-6">
-              {pillarChannels.map((pillar, index) => {
+              {pillarChannels.map((pillar) => {
                 const Icon = getChannelIcon(pillar.id);
 
                 return (
@@ -715,15 +780,12 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                     {/* Pillar Card Header */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
                       <div className="flex items-center gap-3">
-                        <div className="p-3 rounded-2xl bg-blue-500/10 text-blue-600 border border-blue-500/20">
+                        <div className="p-3 rounded-2xl bg-[#E0F4ED] text-[#183A27] border border-[#429E69]/30">
                           <Icon className="w-5 h-5" />
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[var(--canvas)] border border-[var(--border)] text-blue-600 uppercase">
-                              Pillar {index + 1} of 5
-                            </span>
-                            <span className="text-[10px] font-bold text-[var(--ink-muted)] uppercase">
+                            <span className="text-xs font-bold text-[var(--ink-muted)] uppercase">
                               Category: {pillar.category}
                             </span>
                           </div>
@@ -737,28 +799,28 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black bg-blue-500/10 text-blue-700 border border-blue-500/20">
-                          <Target className="w-3.5 h-3.5 text-blue-600" />
-                          <span>Tackle: <strong className="text-[var(--ink)]">{pillar.primaryMetric}</strong></span>
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black bg-[#E0F4ED] text-[#183A27] border border-[#429E69]/30">
+                          <Crosshair className="w-3.5 h-3.5 text-[var(--accent)]" />
+                          <span>Prioritized: <strong className="text-[var(--ink)]">{pillar.primaryMetric}</strong></span>
                         </span>
                         {renderTrajectoryBadge(pillar.overallTrajectory, pillar.growthRatePercent)}
                       </div>
                     </div>
 
-                    {/* KPI Metrics Grid with Primary Tackle Toggles */}
+                    {/* KPI Metrics Grid with Prioritize Toggles */}
                     <div>
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2.5">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] font-mono font-bold uppercase text-[var(--ink-muted)] block">
+                          <span className="text-xs font-mono font-bold uppercase text-[var(--ink-muted)] block">
                             Key Performance Indicators (KPIs)
                           </span>
-                          <span className="text-[10px] text-[var(--ink-muted)] hidden sm:inline">
-                            • Click card or button to select primary target to tackle
+                          <span className="text-xs text-[var(--ink-muted)] hidden sm:inline">
+                            • Click card or button to prioritize channel focus
                           </span>
                         </div>
-                        <span className="text-[10px] font-bold text-blue-600 bg-blue-500/10 px-2.5 py-0.5 rounded-lg border border-blue-500/20 self-start sm:self-auto flex items-center gap-1">
+                        <span className="text-xs font-bold text-[#183A27] bg-[#E0F4ED] px-2.5 py-0.5 rounded-lg border border-[#429E69]/30 self-start sm:self-auto flex items-center gap-1">
                           <Crosshair className="w-3 h-3" />
-                          <span>Active Target: {pillar.primaryMetric} ({pillar.primaryValue})</span>
+                          <span>Prioritized: {pillar.primaryMetric} ({pillar.primaryValue})</span>
                         </span>
                       </div>
 
@@ -771,39 +833,45 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                               onClick={() => handleTogglePrimaryKpi(pillar.id, kpi.id)}
                               className={`p-3.5 rounded-xl border flex flex-col justify-between cursor-pointer transition-all ${
                                 isPrimaryTackle
-                                  ? 'bg-blue-500/10 border-blue-500 shadow-md ring-2 ring-blue-500/30'
-                                  : 'bg-[var(--canvas)] border-[var(--border)] hover:border-blue-300 hover:bg-[var(--surface)]'
+                                  ? 'bg-[#E0F4ED] border-[#429E69] shadow-xs ring-2 ring-[#429E69]/30'
+                                  : 'bg-[var(--canvas)] border-[var(--border)] hover:border-[#429E69]/40 hover:bg-[var(--surface)]'
                               }`}
                             >
-                              <div>
+                              <div className="group relative">
                                 <div className="flex items-center justify-between gap-1 mb-1">
-                                  <span className={`text-[10px] font-bold uppercase tracking-wider block truncate ${
-                                    isPrimaryTackle ? 'text-blue-700 font-black' : 'text-[var(--ink-muted)]'
+                                  <span className={`text-xs font-bold uppercase tracking-wider block truncate ${
+                                    isPrimaryTackle ? 'text-[#183A27] font-black' : 'text-[var(--ink-muted)]'
                                   }`}>
                                     {kpi.name}
                                   </span>
                                   {isPrimaryTackle && (
-                                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[8px] font-black bg-blue-600 text-white shadow-xs shrink-0">
+                                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-black bg-[var(--accent)] text-white shadow-xs shrink-0">
                                       <Target className="w-2.5 h-2.5" />
-                                      Primary
+                                      Prioritized
                                     </span>
                                   )}
                                 </div>
-                                <div className="flex items-baseline gap-1.5 mt-1">
+                                <div className="flex items-baseline gap-1.5 mt-1 cursor-help">
                                   <span className="text-lg font-black font-mono text-[var(--ink)]">
                                     {kpi.value}
                                   </span>
-                                  <span className="text-[10px] font-mono text-[var(--ink-muted)] line-through">
-                                    {kpi.baseline}
-                                  </span>
+                                  {/* Tooltip on hover showing baseline benchmark and explanation without cluttering card surface */}
+                                  <div className="hidden group-hover:block absolute z-20 left-0 top-full mt-1 w-52 p-2.5 rounded-xl bg-slate-900 text-white text-[10px] shadow-2xl border border-slate-700 pointer-events-none animate-in fade-in duration-150">
+                                    <div className="font-mono text-slate-300">
+                                      Benchmark Baseline: <span className="line-through text-slate-400 font-bold">{kpi.baseline}</span>
+                                    </div>
+                                    <div className="mt-1 text-slate-300 text-[9px] leading-tight">
+                                      {kpi.description}
+                                    </div>
+                                  </div>
                                 </div>
                               </div>
 
                               <div className="mt-2 pt-2 border-t border-[var(--border)]">
                                 <div className="flex items-center justify-between">
                                   <span
-                                    className={`text-[10px] font-mono font-bold flex items-center gap-0.5 ${
-                                      kpi.deltaPercent >= 0 ? 'text-emerald-700' : 'text-amber-700'
+                                    className={`text-xs font-mono font-bold flex items-center gap-0.5 ${
+                                      kpi.deltaPercent >= 0 ? 'text-[#183A27]' : 'text-[#2D6A4F]'
                                     }`}
                                   >
                                     {kpi.deltaPercent >= 0 ? (
@@ -813,7 +881,7 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                                     )}
                                     {kpi.deltaPercent >= 0 ? `+${kpi.deltaPercent}%` : `${kpi.deltaPercent}%`}
                                   </span>
-                                  <span className="text-[9px] text-[var(--ink-muted)] text-right truncate max-w-[110px]" title={kpi.description}>
+                                  <span className="text-xs text-[var(--ink-muted)] text-right truncate max-w-[110px]" title={kpi.description}>
                                     {kpi.description}
                                   </span>
                                 </div>
@@ -824,21 +892,21 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                                     e.stopPropagation();
                                     handleTogglePrimaryKpi(pillar.id, kpi.id);
                                   }}
-                                  className={`w-full mt-2.5 py-1 px-2 rounded-lg text-[10px] font-bold flex items-center justify-center gap-1.5 transition-all ${
+                                  className={`w-full mt-2.5 py-1 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
                                     isPrimaryTackle
-                                      ? 'bg-blue-600 text-white shadow-xs'
-                                      : 'bg-[var(--surface)] border border-[var(--border)] text-[var(--ink-muted)] hover:text-blue-600 hover:border-blue-400'
+                                      ? 'bg-[var(--accent)] text-white shadow-xs'
+                                      : 'bg-[var(--surface)] border border-[var(--border)] text-[var(--ink-muted)] hover:text-[#183A27] hover:border-[#429E69]'
                                   }`}
                                 >
                                   {isPrimaryTackle ? (
                                     <>
                                       <Check className="w-3 h-3" />
-                                      <span>Primary Target to Tackle</span>
+                                      <span>Prioritized</span>
                                     </>
                                   ) : (
                                     <>
                                       <Target className="w-3 h-3" />
-                                      <span>Set as Target to Tackle</span>
+                                      <span>Prioritize</span>
                                     </>
                                   )}
                                 </button>
@@ -855,10 +923,10 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                       <div className="lg:col-span-7 p-4 bg-[var(--canvas)] rounded-xl border border-[var(--border)]">
                         <div className="flex items-center justify-between mb-2">
                           <span className="text-xs font-bold text-[var(--ink)] flex items-center gap-1.5">
-                            <TrendingUp className="w-3.5 h-3.5 text-blue-600" />
+                            <TrendingUp className="w-3.5 h-3.5 text-[var(--accent)]" />
                             Monthly KPI Trajectory vs Benchmark
                           </span>
-                          <span className="text-[10px] font-mono text-[var(--ink-muted)]">
+                          <span className="text-xs font-mono text-[var(--ink-muted)]">
                             Net Trend: +{pillar.growthRatePercent}%
                           </span>
                         </div>
@@ -867,25 +935,25 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                             <AreaChart data={pillar.trajectoryHistory}>
                               <defs>
                                 <linearGradient id={`grad_${pillar.id}`} x1="0" y1="0" x2="0" y2="1">
-                                  <stop offset="5%" stopColor="#2563eb" stopOpacity={0.25} />
-                                  <stop offset="95%" stopColor="#2563eb" stopOpacity={0} />
+                                  <stop offset="5%" stopColor="#429E69" stopOpacity={0.25} />
+                                  <stop offset="95%" stopColor="#429E69" stopOpacity={0} />
                                 </linearGradient>
                               </defs>
                               <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
-                              <XAxis dataKey="period" tick={{ fontSize: 10 }} />
-                              <YAxis tick={{ fontSize: 10 }} />
+                              <XAxis dataKey="period" tick={{ fontSize: 12 }} />
+                              <YAxis tick={{ fontSize: 12 }} />
                               <Tooltip
                                 contentStyle={{
                                   backgroundColor: 'var(--surface)',
                                   borderColor: 'var(--border)',
                                   borderRadius: '8px',
-                                  fontSize: '11px',
+                                  fontSize: '12px',
                                 }}
                               />
                               <Area
                                 type="monotone"
                                 dataKey="value"
-                                stroke="#2563eb"
+                                stroke="#429E69"
                                 strokeWidth={2.5}
                                 fillOpacity={1}
                                 fill={`url(#grad_${pillar.id})`}
@@ -908,27 +976,27 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                       {/* Right: Lead Engine Plan Tie-back */}
                       <div className="lg:col-span-5 p-4 bg-[var(--canvas)] rounded-xl border border-[var(--border)] flex flex-col justify-between space-y-3">
                         <div>
-                          <div className="flex items-center gap-1.5 mb-1 text-xs font-bold text-blue-600">
-                            <Target className="w-3.5 h-3.5" />
+                          <div className="flex items-center gap-1.5 mb-1 text-xs font-bold text-[#183A27]">
+                            <Target className="w-3.5 h-3.5 text-[var(--accent)]" />
                             <span>Lead Engine Plan Tie-Back</span>
                           </div>
                           <h4 className="text-xs font-black text-[var(--ink)] leading-snug">
                             Target Audience: {pillar.leadEngineTie.targetSegmentName}
                           </h4>
-                          <p className="text-[11px] text-[var(--ink-muted)] mt-1">
+                          <p className="text-xs text-[var(--ink-muted)] mt-1">
                             Aligned with persona hook: <em>"{pillar.leadEngineTie.avatarHookAlignment}"</em>
                           </p>
                         </div>
 
                         <div className="space-y-1.5">
-                          <span className="text-[10px] font-mono font-bold uppercase text-[var(--ink-muted)] block">
+                          <span className="text-xs font-mono font-bold uppercase text-[var(--ink-muted)] block">
                             Active Strategic Levers:
                           </span>
                           <div className="flex flex-wrap gap-1.5">
                             {pillar.leadEngineTie.activeLevers.map((lever, lIdx) => (
                               <span
                                 key={lIdx}
-                                className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[var(--surface)] border border-[var(--border)] text-[var(--ink)]"
+                                className="px-2 py-0.5 rounded-md text-xs font-bold bg-[var(--surface)] border border-[var(--border)] text-[var(--ink)]"
                               >
                                 {lever}
                               </span>
@@ -936,7 +1004,7 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                           </div>
                         </div>
 
-                        <div className="p-2.5 rounded-lg bg-blue-500/5 border border-blue-500/20 text-[10px] text-blue-700">
+                        <div className="p-2.5 rounded-lg bg-[#E0F4ED] border border-[#429E69]/30 text-xs text-[#183A27]">
                           <strong>Strategic Recommendation:</strong> {pillar.leadEngineTie.recommendation}
                         </div>
                       </div>
@@ -944,15 +1012,15 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
 
                     {/* Bottom Section: What Impacted These KPIs (Growth Drivers & Bottlenecks) */}
                     <div>
-                      <span className="text-[10px] font-mono font-bold uppercase text-[var(--ink-muted)] block mb-2">
+                      <span className="text-xs font-mono font-bold uppercase text-[var(--ink-muted)] block mb-2">
                         What Impacted These KPIs (Actions & Decisions Taken)
                       </span>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {/* Growth Drivers */}
                         <div className="p-3.5 rounded-xl bg-emerald-500/5 border border-emerald-500/20 space-y-2">
-                          <span className="text-[10px] font-bold text-emerald-700 uppercase flex items-center gap-1">
+                          <span className="text-xs font-bold text-emerald-700 uppercase flex items-center gap-1">
                             <CheckCircle2 className="w-3.5 h-3.5" />
-                            Positive Growth Drivers (Actions & Levers)
+                            Growth Levers
                           </span>
                           <div className="space-y-2">
                             {pillar.impactDrivers.growthDrivers.map((driver, dIdx) => (
@@ -960,11 +1028,11 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                                 <div className="flex items-center gap-1.5 font-bold text-[var(--ink)]">
                                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                   <span>{driver.actionName}</span>
-                                  <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-[var(--surface)] border border-[var(--border)] text-emerald-700">
+                                  <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-[var(--surface)] border border-[var(--border)] text-emerald-700">
                                     {driver.leverType}
                                   </span>
                                 </div>
-                                <p className="text-[11px] text-[var(--ink-muted)] pl-3 mt-0.5 leading-relaxed">
+                                <p className="text-xs text-[var(--ink-muted)] pl-3 mt-0.5 leading-relaxed">
                                   {driver.impactDescription}
                                 </p>
                               </div>
@@ -973,26 +1041,61 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                         </div>
 
                         {/* Bottlenecks & Optimization Levers */}
-                        <div className="p-3.5 rounded-xl bg-amber-500/5 border border-amber-500/20 space-y-2">
-                          <span className="text-[10px] font-bold text-amber-700 uppercase flex items-center gap-1">
-                            <AlertCircle className="w-3.5 h-3.5" />
-                            Identified Bottlenecks & Capacity Limits
-                          </span>
-                          <div className="space-y-2">
+                        <div className="p-3.5 rounded-xl bg-[#E0F4ED] border border-[#429E69]/30 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-[#183A27] uppercase flex items-center gap-1">
+                              <AlertCircle className="w-3.5 h-3.5 text-[var(--accent)]" />
+                              Identified Opportunities
+                            </span>
+                            <span className="text-xs font-mono text-[#183A27] bg-[#E0F4ED] px-2 py-0.5 rounded border border-[#429E69]/30 font-bold">
+                              Bottlenecks to Resolve
+                            </span>
+                          </div>
+                          <div className="space-y-2.5">
                             {pillar.impactDrivers.bottlenecks.map((bottleneck, bIdx) => (
-                              <div key={bIdx} className="text-xs">
-                                <div className="flex items-center gap-1.5 font-bold text-[var(--ink)]">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                                  <span>{bottleneck.actionName}</span>
-                                  <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-[var(--surface)] border border-[var(--border)] text-amber-700">
-                                    {bottleneck.leverType}
-                                  </span>
+                              <div key={bIdx} className="text-xs p-2 rounded-lg bg-[var(--surface)] border border-[#429E69]/20">
+                                <div className="flex items-center justify-between gap-1.5">
+                                  <div className="flex items-center gap-1.5 font-bold text-[var(--ink)]">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)]"></span>
+                                    <span>{bottleneck.actionName}</span>
+                                    <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-[var(--surface)] border border-[var(--border)] text-[#183A27]">
+                                      {bottleneck.leverType}
+                                    </span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => onPrioritizeOpportunity?.(bottleneck.actionName, bottleneck.leverType, pillar.title)}
+                                    className="px-2 py-0.5 rounded text-xs font-bold bg-[var(--accent)] hover:bg-[#2D6A4F] text-white transition-all flex items-center gap-1 shadow-2xs"
+                                    title="Prioritize this opportunity to focus your strategy and month goals"
+                                  >
+                                    <Crosshair className="w-2.5 h-2.5" />
+                                    Prioritize
+                                  </button>
                                 </div>
-                                <p className="text-[11px] text-[var(--ink-muted)] pl-3 mt-0.5 leading-relaxed">
+                                <p className="text-xs text-[var(--ink-muted)] pl-3 mt-1 leading-relaxed">
                                   {bottleneck.impactDescription}
                                 </p>
                               </div>
                             ))}
+                          </div>
+                          
+                          {/* Concordance Action Shortcuts */}
+                          <div className="mt-3 pt-2.5 border-t border-[#429E69]/30 flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-bold text-[#183A27] uppercase tracking-wider">Resolve Opportunity:</span>
+                            <button
+                              type="button"
+                              onClick={() => onNavigateTab?.('Offers')}
+                              className="px-2 py-1 rounded-md text-xs font-bold bg-[#E0F4ED] hover:bg-[#E0F4ED]/80 text-[#183A27] border border-[#429E69]/30 transition-all flex items-center gap-1"
+                            >
+                              <Briefcase className="w-3 h-3 text-[var(--accent)]" /> Adjust Value Prop & Offer
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onNavigateTab?.('Tactics')}
+                              className="px-2 py-1 rounded-md text-xs font-bold bg-[#E0F4ED] hover:bg-[#E0F4ED]/80 text-[#183A27] border border-[#429E69]/30 transition-all flex items-center gap-1"
+                            >
+                              <Wrench className="w-3 h-3 text-[var(--accent)]" /> Assign Staff & Tools in Tactics
+                            </button>
                           </div>
                         </div>
                       </div>
@@ -1014,14 +1117,14 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
               <div>
                 <h3 className="text-base font-black text-[var(--ink)] flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-blue-600" />
+                  <Layers className="w-4 h-4 text-[#183A27]" />
                   Cross-Segment Attribution & Unit Economics Split
                 </h3>
                 <p className="text-xs text-[var(--ink-muted)] mt-0.5">
                   Compare actual acquisition velocity, customer acquisition costs, and estimated TAM capture across all target audiences.
                 </p>
               </div>
-              <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-blue-500/10 text-blue-600 border border-blue-500/20 self-start sm:self-auto">
+              <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-[#E0F4ED] text-[#183A27] border border-[#429E69]/30 self-start sm:self-auto">
                 All Target Audiences
               </span>
             </div>
@@ -1029,7 +1132,7 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b-2 border-[var(--border)] text-[var(--ink-muted)] font-mono uppercase text-[10px]">
+                  <tr className="border-b-2 border-[var(--border)] text-[var(--ink-muted)] font-mono uppercase text-xs">
                     <th className="pb-3 font-bold">Target Segment</th>
                     <th className="pb-3 font-bold">Estimated TAM</th>
                     <th className="pb-3 font-bold">Monthly Leads</th>
@@ -1048,16 +1151,16 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                         key={seg.id}
                         onClick={() => handleSelectSegment(seg.id)}
                         className={`hover:bg-[var(--canvas)] cursor-pointer transition-colors ${
-                          isSelected ? 'bg-blue-500/5' : ''
+                          isSelected ? 'bg-[#E0F4ED]/50' : ''
                         }`}
                       >
                         <td className="py-3.5 font-bold flex items-center gap-2">
                           <span
                             className={`w-2.5 h-2.5 rounded-full ${
-                              isSelected ? 'bg-blue-600 ring-2 ring-blue-400' : 'bg-slate-400'
+                              isSelected ? 'bg-[#429E69] ring-2 ring-[#429E69]/40' : 'bg-[#E1E7E4]'
                             }`}
                           ></span>
-                          <span className={isSelected ? 'text-blue-600 font-black' : ''}>
+                          <span className={isSelected ? 'text-[#183A27] font-black' : ''}>
                             {seg.name}
                           </span>
                         </td>
@@ -1065,8 +1168,8 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                         <td className="py-3.5 font-mono">{seg.baseline.monthlyLeads}</td>
                         <td className="py-3.5 font-mono">{seg.baseline.scheduledConsultations}</td>
                         <td className="py-3.5 font-mono">${seg.baseline.adCpa}</td>
-                        <td className="py-3.5 font-mono font-bold text-blue-600">${seg.baseline.cac.toFixed(0)}</td>
-                        <td className="py-3.5 font-mono font-bold text-emerald-700">
+                        <td className="py-3.5 font-mono font-bold text-[#183A27]">${seg.baseline.cac.toFixed(0)}</td>
+                        <td className="py-3.5 font-mono font-bold text-[#183A27]">
                           ${seg.baseline.estimatedRevenue.toLocaleString()}
                         </td>
                         <td className="py-3.5 font-mono">{seg.icp.salesCycleDays} days</td>
@@ -1142,7 +1245,7 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div>
                 <h3 className="text-base font-black text-[var(--ink)] flex items-center gap-2">
-                  <History className="w-4 h-4 text-blue-600" />
+                  <History className="w-4 h-4 text-[#183A27]" />
                   Saved Strategy Scenarios & Performance History
                 </h3>
                 <p className="text-xs text-[var(--ink-muted)] mt-0.5">
@@ -1152,7 +1255,7 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
 
               <button
                 onClick={() => setShowSaveModal(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all self-start sm:self-auto"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--accent)] hover:bg-[#2D6A4F] text-white text-xs font-bold shadow-sm transition-all self-start sm:self-auto"
               >
                 <BookmarkPlus className="w-4 h-4" />
                 <span>Save New Scenario</span>
@@ -1168,19 +1271,19 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                 {savedScenarios.map((scen, idx) => (
                   <div
                     key={scen.scenario_id || idx}
-                    className="p-4 rounded-xl bg-[var(--canvas)] border border-[var(--border)] hover:border-blue-500 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    className="p-4 rounded-xl bg-[var(--canvas)] border border-[var(--border)] hover:border-[#429E69] transition-all flex flex-col md:flex-row md:items-center justify-between gap-4"
                   >
                     <div className="space-y-1.5">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-sm font-black text-[var(--ink)]">{scen.scenario_name}</span>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--surface)] border border-[var(--border)] text-blue-600 font-bold">
+                        <span className="text-xs font-mono px-2 py-0.5 rounded bg-[var(--surface)] border border-[var(--border)] text-[#183A27] font-bold">
                           {scen.target_segment}
                         </span>
-                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                        <span className="text-xs font-bold text-[#183A27] bg-[#E0F4ED] px-2 py-0.5 rounded border border-[#429E69]/30">
                           {scen.confidence_level}
                         </span>
                         {scen.timestamp && (
-                          <span className="text-[10px] text-[var(--ink-muted)]">
+                          <span className="text-xs text-[var(--ink-muted)]">
                             {new Date(scen.timestamp).toLocaleDateString()}
                           </span>
                         )}
@@ -1189,26 +1292,26 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                       <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--ink-muted)] font-mono pt-1">
                         <span>
                           Monthly Leads: <strong className="text-[var(--ink)]">{scen.projected_metrics.monthly_leads}</strong>{' '}
-                          <span className="text-emerald-700 font-bold">({scen.delta_highlights.lead_growth})</span>
+                          <span className="text-[#183A27] font-bold">({scen.delta_highlights.lead_growth})</span>
                         </span>
                         <span>
                           Consultations: <strong className="text-[var(--ink)]">{scen.projected_metrics.scheduled_consultations}</strong>
                         </span>
                         <span>
                           Projected Rev:{' '}
-                          <strong className="text-emerald-700 font-bold">
+                          <strong className="text-[#183A27] font-bold">
                             ${scen.projected_metrics.estimated_revenue.toLocaleString()}
                           </strong>{' '}
                           ({scen.delta_highlights.revenue_growth})
                         </span>
                         <span>
                           CAC: <strong className="text-[var(--ink)]">${scen.projected_metrics.cac.toFixed(0)}</strong>{' '}
-                          <span className="text-emerald-700 font-bold">({scen.delta_highlights.cac_efficiency})</span>
+                          <span className="text-[#183A27] font-bold">({scen.delta_highlights.cac_efficiency})</span>
                         </span>
                       </div>
 
                       {scen.ai_executive_summary && (
-                        <p className="text-[11px] text-[var(--ink-muted)] pt-1 max-w-2xl leading-relaxed">
+                        <p className="text-xs text-[var(--ink-muted)] pt-1 max-w-2xl leading-relaxed">
                           {scen.ai_executive_summary.overview}
                         </p>
                       )}
@@ -1222,7 +1325,7 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                           }
                           setActiveMode('matrix');
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 text-xs font-bold transition-all shadow-xs"
+                        className="px-3 py-1.5 rounded-lg bg-[var(--accent)] hover:bg-[#2D6A4F] text-white text-xs font-bold transition-all shadow-xs"
                       >
                         Inspect in 5-Pillar Matrix
                       </button>

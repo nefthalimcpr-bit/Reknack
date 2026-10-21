@@ -21,7 +21,31 @@ export interface StackableBonus {
   perceivedValue: number;
   active: boolean;
   desc: string;
+  counterKeywords?: string[];
 }
+
+export type PricingModel =
+  | 'unit_service'        // Unit / Per-Service Pricing
+  | 'hourly_rate'         // Hourly Rate (Time-Based)
+  | 'project_fixed'       // Project-Based (Fixed Fee)
+  | 'recurring_sub'       // Recurring Subscription
+  | 'bundle_package'      // Bundled Packaging (Bundle)
+  | 'membership'          // Membership Pricing
+  | 'retainer'            // Retainer Fee
+  | 'usage_based'         // Pay-As-You-Go (Usage-Based)
+  | 'performance_based'   // Pay-per-Result (Performance-Based)
+  | 'two_part_tariff'     // Two-Part Tariff
+  | 'freemium'            // Freemium Model
+  | 'tiered_pricing';     // Tiered Pricing
+
+export type PricingStrategy =
+  | 'anchor_pricing'
+  | 'bundling'
+  | 'volume_discrimination'
+  | 'psychological_pricing'
+  | 'loss_leader'
+  | 'captive_pricing'
+  | 'urgency_scarcity';
 
 export interface CatalogItem {
   id: string;
@@ -35,12 +59,18 @@ export interface CatalogItem {
   demandCurve: number[];
   improvements: QualityImprovement[];
   promotions: Promotion[];
-  // $100M Grand Slam Offer attributes
+  // Value Proposition attributes
   targetAvatarId?: string;
   tangibleOutcome?: string;
   guaranteeType?: 'none' | 'guar_30day' | 'guar_performance' | 'guar_keep_bonuses' | 'guar_conditional_60';
   bonuses?: StackableBonus[];
   scarcityUrgency?: 'none' | 'cohort_cap' | 'fast_action_deadline' | 'limited_onboarding';
+  // Advanced Pricing & Campaign Alignment
+  pricingModel?: PricingModel;
+  pricingStrategies?: PricingStrategy[];
+  counterKeywords?: string[];
+  campaignFlight?: '1_week_blitz' | '2_week_wave' | '4_week_month';
+  campaignAdObjective?: 'AWARENESS' | 'CLICKS' | 'DOWNLOADS' | 'WHATSAPP_MESSAGE' | 'SUBSCRIPTION' | 'SELL' | 'REMARKETING';
 }
 
 export interface SimulationResults {

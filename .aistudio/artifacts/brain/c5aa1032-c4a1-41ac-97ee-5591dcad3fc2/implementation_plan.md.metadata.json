@@ -1,0 +1,6 @@
+{
+  "summary": "Comprehensive UX simplification and design system overhaul plan:\n- Analytics Tab: Remove Lead Engine Plan button and sync badges; format buyer personas horizontally.\n- Offers Section: Remove Hormozi $100M text, retitle to Offer Optimization.\n- Typography & Fonts: Enforce Poppins for titles, Inter for body/UI; strict min 10px and average 12px font scale.\n- Color Palette: Standardize strictly on #183A27, #429E69, #E0F4ED, #F8FAF9, #F2FBF8, #E1E7E4.\n- Team Wellness: Relocate from Team tab into Tactics as a dedicated focus tactic.\n- Campaigns Tab: Click campaign to launch Phase 1 (Attract); move phase navigation below in a standalone responsive bar with Phase 1.\n- Tactics: Eliminate cumbersome Funnels categories slider.\n- Freelancers Panel: Simplify into a matching-only table with Name, Cost, and Hire button linking to Team details.",
+  "updatedAt": "2026-10-19T12:09:24.674181401Z",
+  "requestFeedback": true,
+  "userFacing": true
+}

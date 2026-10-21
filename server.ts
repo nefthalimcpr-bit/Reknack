@@ -198,10 +198,12 @@ async function startServer() {
       let aiSummary: any = null;
       const ai = getAi();
       if (ai) {
-        try {
-          const aiResponse = await ai.models.generateContent({
-            model: "gemini-2.5-flash",
-            contents: `You are the AI Chief Strategy Officer assessing a simulated growth scenario.
+        const assessmentModels = ["gemini-3.8-flash", "gemini-flash-latest", "gemini-3.1-flash-lite"];
+        for (const modelName of assessmentModels) {
+          try {
+            const aiResponse = await ai.models.generateContent({
+              model: modelName,
+              contents: `You are the AI Chief Strategy Officer assessing a simulated growth scenario.
 Scenario Name: ${scenario_name || "Growth Sandbox Run"}
 Target Segment: ${segmentInfo.name}
 Adjustments: ${JSON.stringify(adjustments)}
@@ -210,30 +212,32 @@ Projected: Leads=${projectedLeads}, Consultations=${projectedConsultations}, Rev
 Confidence: ${confidenceLevel}
 
 Provide a concise 2-sentence executive strategic assessment, 2 key risks, and 2 recommended guardrails.`,
-            config: {
-              responseMimeType: "application/json",
-              responseSchema: {
-                type: Type.OBJECT,
-                properties: {
-                  overview: { type: Type.STRING },
-                  strategic_risks: {
-                    type: Type.ARRAY,
-                    items: { type: Type.STRING }
+              config: {
+                responseMimeType: "application/json",
+                responseSchema: {
+                  type: Type.OBJECT,
+                  properties: {
+                    overview: { type: Type.STRING },
+                    strategic_risks: {
+                      type: Type.ARRAY,
+                      items: { type: Type.STRING }
+                    },
+                    recommended_guardrails: {
+                      type: Type.ARRAY,
+                      items: { type: Type.STRING }
+                    }
                   },
-                  recommended_guardrails: {
-                    type: Type.ARRAY,
-                    items: { type: Type.STRING }
-                  }
-                },
-                required: ["overview", "strategic_risks", "recommended_guardrails"]
+                  required: ["overview", "strategic_risks", "recommended_guardrails"]
+                }
               }
+            });
+            if (aiResponse.text) {
+              aiSummary = JSON.parse(aiResponse.text);
+              break;
             }
-          });
-          if (aiResponse.text) {
-            aiSummary = JSON.parse(aiResponse.text);
+          } catch (aiErr: any) {
+            console.warn(`AI summary model ${modelName} skipped:`, aiErr?.message || aiErr);
           }
-        } catch (aiErr) {
-          console.warn("AI summary generation skipped:", aiErr);
         }
       }
 
@@ -290,7 +294,7 @@ Provide a concise 2-sentence executive strategic assessment, 2 key risks, and 2 
       const { businessPrompt, stats, activeOffers, actions, tools, segments, resources, goals } = req.body;
 
       let response;
-      const modelOptions = ["gemini-3.1-pro-preview", "gemini-2.5-flash"];
+      const modelOptions = ["gemini-3.8-flash", "gemini-flash-latest", "gemini-3.1-flash-lite"];
       let lastErr: any = null;
 
       const ai = getAi();
@@ -321,8 +325,33 @@ Provide a concise 2-sentence executive strategic assessment, 2 key risks, and 2 
         Current Stress: ${req.body.stress}
         Current 1-Month Goal: ${JSON.stringify(goals.oneMonth)}
         Current 3-Month Goal: ${JSON.stringify(goals.threeMonth)}
+
+        Phase 2 Lead Engine Setup (During - Capture & Convert):
+        - Active Lead Magnets: ${req.body.phase2?.leadMagnets && req.body.phase2.leadMagnets.length > 0 ? req.body.phase2.leadMagnets.join(', ') : 'Standard Inbound Opt-in'}
+        - Nurture Content Resonance: ${req.body.phase2?.nurtureResonance ?? 70}%
+        - Closing & Conversion Tactics: ${req.body.phase2?.conversionTactics && req.body.phase2.conversionTactics.length > 0 ? req.body.phase2.conversionTactics.join(', ') : 'Standard Sales Flow'}
+        - Risk Reversal Guarantee: ${req.body.phase2?.guaranteeId || 'Standard Terms'}
+
+        Phase 3 Back-End Engine (After - Deliver & Profit / Retain & Multiply):
+        - World-Class Experience & Onboarding: ${req.body.phase3?.experienceTactics && req.body.phase3.experienceTactics.length > 0 ? req.body.phase3.experienceTactics.join(', ') : 'Standard Support'}
+        - Repeat Business & LTV Expansion Tactics: ${req.body.phase3?.repeatTactics && req.body.phase3.repeatTactics.length > 0 ? req.body.phase3.repeatTactics.join(', ') : 'None active'}
+        - Referral & Advocacy Loops: ${req.body.phase3?.referralTactics && req.body.phase3.referralTactics.length > 0 ? req.body.phase3.referralTactics.join(', ') : 'Organic word of mouth'}
+        - Automated Lifecycle Triggers: ${req.body.phase3?.activeTriggers && req.body.phase3.activeTriggers.length > 0 ? req.body.phase3.activeTriggers.join(', ') : 'None active'}
+        - Projected LTV Boost: +${req.body.phase3?.totalLtvBoostPct || 0}% • Projected Churn Reduction: -${req.body.phase3?.churnReductionPct || 0}%
+        - Customer Fatigue State: ${req.body.phase3?.hasFatigueWarning ? 'WARNING: Customers report communication fatigue due to stacked simultaneous programs.' : 'Optimal & focused'}
+
+        Phase 4 Scale & Automation Engine (The Machine & Flywheel):
+        - Active Autonomous Workflows: ${req.body.phase4?.activeWorkflows && req.body.phase4.activeWorkflows.length > 0 ? req.body.phase4.activeWorkflows.join(', ') : 'None active'}
+        - Delegated Leadership Roles: ${req.body.phase4?.delegatedRoles && req.body.phase4.delegatedRoles.length > 0 ? req.body.phase4.delegatedRoles.join(', ') : 'None delegated (Founder Operated)'}
+        - Reclaimed Founder Focus Hours: +${req.body.phase4?.reclaimedHours || 0} hrs/mo
+        - Compound Execution Velocity Multiplier: x${req.body.phase4?.executionVelocityMultiplier || 1.0}
+        - Calibrated LTV:CAC Ratio: ${req.body.phase4?.ltvCacRatio || 3.0}x
+        - CAC Payback Period: ${req.body.phase4?.paybackDays || 75} Days
+        - Gross Margin Boost: +${req.body.phase4?.grossMarginBoostPct || 0}%
+
+        Player Career Role Specialization: ${req.body.playerRole === 'pmm' ? 'Product Marketing Manager (PMM) - Focus on Gross Margin, Offer Fit & Price Elasticity' : req.body.playerRole === 'growth' ? 'Growth Lead / Marketer - Focus on Viral K-Factor, Diminishing Returns & Retention Loops' : 'Marketing Manager (Demand Gen) - Focus on Blended CAC, Orphan Tactic Elimination & ROAS'}
         
-        Simulate the market response. Ensure customer satisfaction, lead gen, and revenue align logically with the overall strategy, team stats, and target segments.
+        Simulate the market response. Ensure customer satisfaction, lead gen, and revenue align logically with the overall strategy, team stats, target segments, Phase 2 lead capture / nurture mechanics, Phase 3 retention / referral engines, Phase 4 automation workflows, and evaluate their active Career Role Specialization in your feedback report.
         ${req.body.stress > 80 ? "CRITICAL: The team is highly stressed (>80%). You MUST penalize their action effectiveness, lower quality, and potentially increase churn." : ""}`,
         config: {
           systemInstruction: `You are the simulation core for Reknack, a gamified marketing sandbox. You double as Elena Vance, the player's direct manager and Chief Marketing Officer (CMO).
@@ -520,8 +549,8 @@ Output exclusively valid JSON adhering to the configured system schema. Pay clos
             const json = JSON.parse(text);
             return res.json(json);
           }
-        } catch (err) {
-          console.warn(`Model ${selectedModel} failed:`, err);
+        } catch (err: any) {
+          console.warn(`Model ${selectedModel} simulation notice:`, err?.message || err);
           lastErr = err;
         }
       }
@@ -532,9 +561,29 @@ Output exclusively valid JSON adhering to the configured system schema. Pay clos
       const turnNum = Number(req.body.turn) || 1;
       const budgetSpent = Number(resources?.budget) || 1200;
       const hoursSpent = Number(resources?.hours) || 80;
-      const mqls = Math.max(12, Math.round((budgetSpent / 45) + (hoursSpent * 0.4)));
-      const convRate = 0.038 + (stats?.strategy || 2) * 0.005;
-      const revenue = Math.round(mqls * convRate * 380);
+
+      // Phase 2 Lead Engine Multipliers
+      const phase2 = req.body.phase2 || {};
+      const magnetBonus = Math.min(0.40, (phase2.leadMagnets?.length || 0) * 0.08);
+      const nurtureBonus = Math.max(0, ((phase2.nurtureResonance || 70) - 50) / 250);
+      const closingBonus = Math.min(0.25, (phase2.conversionTactics?.length || 0) * 0.04);
+      const guaranteeBonus = phase2.guaranteeId && phase2.guaranteeId !== 'guar_none' ? 0.05 : 0;
+
+      // Phase 3 Back-End Multipliers (Experience, LTV & Referrals)
+      const phase3 = req.body.phase3 || {};
+      const cxBonus = Math.min(0.20, (phase3.experienceTactics?.length || 0) * 0.05);
+      const repeatLtvBonus = Math.min(0.60, (phase3.totalLtvBoostPct ? phase3.totalLtvBoostPct / 100 : (phase3.repeatTactics?.length || 0) * 0.15));
+      const referralMultiplier = 1 + Math.min(0.35, (phase3.referralTactics?.length || 0) * 0.07 + (phase3.activeTriggers?.filter((t: string) => t.startsWith('adv_')).length || 0) * 0.08);
+      const phase3MonthlyCost = Number(phase3.monthlyOverhead || 0);
+
+      const rawMqls = ((budgetSpent / 45) + (hoursSpent * 0.4)) * referralMultiplier;
+      const mqls = Math.max(12, Math.round(rawMqls * (1 + magnetBonus)));
+      const baseConv = 0.038 + (stats?.strategy || 2) * 0.005;
+      const convRate = Math.min(0.28, baseConv * (1 + nurtureBonus + closingBonus + guaranteeBonus + cxBonus));
+      const baseRevenue = mqls * convRate * 380;
+      const revenue = Math.max(0, Math.round(baseRevenue * (1 + repeatLtvBonus) - phase3MonthlyCost));
+      const totalPhase2LiftPct = ((magnetBonus + nurtureBonus + closingBonus + guaranteeBonus) * 100).toFixed(1);
+      const totalPhase3LtvPct = (repeatLtvBonus * 100).toFixed(1);
 
       const fallbackData = {
         execution_status: {
@@ -546,7 +595,7 @@ Output exclusively valid JSON adhering to the configured system schema. Pay clos
           subject_or_header: `Month ${turnNum} Strategic Assessment`,
           monthly_goal: `Consolidate initial funnel reach and stabilize CAC below $65.`,
           target_priority: "High-intent problem solvers and qualified B2B/D2C leads",
-          feedback_and_encouragement: `Good execution this cycle. We invested $${budgetSpent.toLocaleString()} across our active initiatives and allocated ${hoursSpent} hours effectively. Keep momentum sharp.`,
+          feedback_and_encouragement: `Good execution this cycle. We invested $${budgetSpent.toLocaleString()} across our active initiatives and allocated ${hoursSpent} hours effectively. Phase 2 lead capture (${phase2.leadMagnets?.length || 0} active magnets) delivered a +${totalPhase2LiftPct}% conversion lift, while Phase 3 back-end levers expanded customer LTV by +${totalPhase3LtvPct}% with ${phase3.experienceTactics?.length || 0} world-class onboarding commitments active. Keep momentum sharp.`,
           strategic_insight: "Maintaining high touchpoints during key onboarding moments drastically reduces drop-off in conditional segments.",
           active_recall_challenge: "Name the three transition states for impulsive buyers when exposed to active retargeting versus static cold outreach."
         },

@@ -698,7 +698,84 @@ export const CONVERSION_TACTICS: ConversionTacticOption[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// REPEAT BUSINESS TACTICS (Card 7)
+// DELIVERING A WORLD-CLASS EXPERIENCE (Card 7)
+// ---------------------------------------------------------------------------
+export interface CustomerExperienceOption {
+  id: string;
+  name: string;
+  tagline: string;
+  category: 'Onboarding & Magic Moment' | 'Human Touch & Support' | 'Tribal Community & Education';
+  description: string;
+  retentionBoostPct: number;
+  churnReductionPct: number;
+  monthlyCost: number;
+}
+
+export const CUSTOMER_EXPERIENCE_OPTIONS: CustomerExperienceOption[] = [
+  {
+    id: 'cx_tribal_onboarding',
+    name: 'Tribal Onboarding Walkthrough',
+    tagline: 'Interactive 3-step setup & founder welcome video',
+    category: 'Onboarding & Magic Moment',
+    description: 'Guides new customers to their first value "magic moment" in under 5 minutes, eliminating buyer remorse immediately.',
+    retentionBoostPct: 18.0,
+    churnReductionPct: 25.0,
+    monthlyCost: 0
+  },
+  {
+    id: 'cx_csm_checkin',
+    name: 'Dedicated 1-on-1 CSM Check-In',
+    tagline: 'Personalized onboarding call within 48h of signing',
+    category: 'Human Touch & Support',
+    description: 'Human customer success manager reviews customer goals, sets up custom integrations, and addresses doubts directly.',
+    retentionBoostPct: 22.0,
+    churnReductionPct: 35.0,
+    monthlyCost: 180
+  },
+  {
+    id: 'cx_surprise_delight',
+    name: 'Surprise & Delight Welcome Perk',
+    tagline: 'Unexpected physical gift, handwritten note or bonus asset',
+    category: 'Onboarding & Magic Moment',
+    description: 'Delivers an unexpected high-value perk right after payment, generating raving fans and unsolicited social shares.',
+    retentionBoostPct: 15.0,
+    churnReductionPct: 18.0,
+    monthlyCost: 120
+  },
+  {
+    id: 'cx_ultra_sla',
+    name: 'Ultra-Fast Support SLA (<15m Response)',
+    tagline: 'Dedicated priority escalation channel',
+    category: 'Human Touch & Support',
+    description: 'Guarantees sub-15-minute response times for critical bottlenecks, giving enterprise buyers unmatched peace of mind.',
+    retentionBoostPct: 20.0,
+    churnReductionPct: 30.0,
+    monthlyCost: 150
+  },
+  {
+    id: 'cx_continuous_education',
+    name: 'Weekly Masterclasses & Office Hours',
+    tagline: 'Continuous education and expert live coaching',
+    category: 'Tribal Community & Education',
+    description: 'Weekly live sessions showing advanced implementation workflows and featuring successful customer case studies.',
+    retentionBoostPct: 24.0,
+    churnReductionPct: 22.0,
+    monthlyCost: 80
+  },
+  {
+    id: 'cx_proactive_monitoring',
+    name: 'Proactive Health Monitoring & Intervention',
+    tagline: 'Automated usage drop alerts & preemptive outreach',
+    category: 'Onboarding & Magic Moment',
+    description: 'Triggers an automated customer success check-in whenever usage activity dips below expected threshold.',
+    retentionBoostPct: 16.0,
+    churnReductionPct: 28.0,
+    monthlyCost: 60
+  }
+];
+
+// ---------------------------------------------------------------------------
+// INCREASING CUSTOMER LIFETIME VALUE (Card 8)
 // ---------------------------------------------------------------------------
 export interface RepeatTacticOption {
   id: string;
@@ -753,7 +830,7 @@ export const REPEAT_TACTICS: RepeatTacticOption[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// REFERRAL ENGINE TACTICS (Card 8)
+// ORCHESTRATING REFERRALS (Card 9)
 // ---------------------------------------------------------------------------
 export interface ReferralTacticOption {
   id: string;
@@ -822,4 +899,205 @@ export const REFERRAL_TACTICS: ReferralTacticOption[] = [
     monthlyCost: 0
   }
 ];
+
+// ---------------------------------------------------------------------------
+// PHASE 4: SCALE & AUTOMATION — THE MARKETING MACHINE (Cards 10, 11, 12)
+// ---------------------------------------------------------------------------
+export interface MarketingAutomationWorkflow {
+  id: string;
+  name: string;
+  category: 'Lead Qualification' | 'Nurture & Retargeting' | 'Retention & Win-Back' | 'Referral & Attribution';
+  tagline: string;
+  description: string;
+  executionVelocityBoostPct: number;
+  churnReductionPct: number;
+  reclaimedHoursMonthly: number;
+  monthlyCost: number;
+  statRequirement?: { stat: 'technical' | 'strategy' | 'creativity' | 'persuasion'; min: number };
+}
+
+export const MARKETING_AUTOMATION_WORKFLOWS: MarketingAutomationWorkflow[] = [
+  {
+    id: 'wf_instant_routing',
+    name: 'Instant Lead Enrichment & SLA Routing',
+    category: 'Lead Qualification',
+    tagline: 'Qualifies and routes MQLs in <60 seconds',
+    description: 'Enriches lead firmographics, evaluates buying intent score, and triggers instant calendar invites for enterprise buyers while interest is at its peak.',
+    executionVelocityBoostPct: 24.0,
+    churnReductionPct: 5.0,
+    reclaimedHoursMonthly: 18,
+    monthlyCost: 120,
+    statRequirement: { stat: 'technical', min: 2 }
+  },
+  {
+    id: 'wf_dynamic_retargeting',
+    name: 'Behavioral Retargeting & Dynamic Hooks',
+    category: 'Nurture & Retargeting',
+    tagline: 'Delivers personalized proof matching specific prospect pain points',
+    description: 'Tracks which lead magnets or case studies a prospect downloaded and dynamically sequences matching social proof videos across their active channels.',
+    executionVelocityBoostPct: 28.0,
+    churnReductionPct: 8.0,
+    reclaimedHoursMonthly: 15,
+    monthlyCost: 180,
+    statRequirement: { stat: 'creativity', min: 2 }
+  },
+  {
+    id: 'wf_churn_early_warning',
+    name: 'Churn Risk AI Radar & Win-Back Loop',
+    category: 'Retention & Win-Back',
+    tagline: 'Preempts account cancellation before it occurs',
+    description: 'Monitors product usage drops below 30-day baseline and automatically triggers proactive CSM intervention, preventing 35% of silent churn.',
+    executionVelocityBoostPct: 15.0,
+    churnReductionPct: 32.0,
+    reclaimedHoursMonthly: 12,
+    monthlyCost: 150,
+    statRequirement: { stat: 'strategy', min: 2 }
+  },
+  {
+    id: 'wf_vip_ascension',
+    name: 'Automated VIP Ascension & Cross-Sell Triggers',
+    category: 'Retention & Win-Back',
+    tagline: 'Frictionless upsell when accounts hit 80% capacity',
+    description: 'Detects high-velocity accounts approaching seat or API limits and presents tailored 1-click tier upgrades with proactive ROI breakdowns.',
+    executionVelocityBoostPct: 20.0,
+    churnReductionPct: 14.0,
+    reclaimedHoursMonthly: 10,
+    monthlyCost: 100
+  },
+  {
+    id: 'wf_partner_payout',
+    name: 'Self-Serve Affiliate & Referral Payout Engine',
+    category: 'Referral & Attribution',
+    tagline: 'Autonomous attribution tracking, commissions & tier escalations',
+    description: 'Eliminates all spreadsheet management for referral partners. Automatically calculates commissions, disburses payouts, and rewards top affiliates with VIP assets.',
+    executionVelocityBoostPct: 18.0,
+    churnReductionPct: 6.0,
+    reclaimedHoursMonthly: 16,
+    monthlyCost: 90
+  },
+  {
+    id: 'wf_omnichannel_attribution',
+    name: 'Multi-Touch Revenue Attribution Model',
+    category: 'Referral & Attribution',
+    tagline: 'Exposes true channel CAC across all 9 framework cards',
+    description: 'Blends first-touch brand discovery, middle-funnel nurture interactions, and final conversion triggers to reallocate budget to highest-margin channels.',
+    executionVelocityBoostPct: 25.0,
+    churnReductionPct: 10.0,
+    reclaimedHoursMonthly: 14,
+    monthlyCost: 140,
+    statRequirement: { stat: 'technical', min: 3 }
+  }
+];
+
+export interface TeamDelegationRole {
+  id: string;
+  roleTitle: string;
+  assignedSpecialistId: string;
+  assignedSpecialistName: string;
+  responsiblePhases: ('before' | 'during' | 'after')[];
+  reclaimedHours: number;
+  monthlySalary: number;
+  executionVelocityMultiplier: number;
+  description: string;
+}
+
+export const TEAM_DELEGATION_ROLES: TeamDelegationRole[] = [
+  {
+    id: 'del_strategist',
+    roleTitle: 'Chief Growth Strategist & Media Planner',
+    assignedSpecialistId: 'tm_strategist',
+    assignedSpecialistName: 'Elena Vance (CMO)',
+    responsiblePhases: ['before'],
+    reclaimedHours: 25,
+    monthlySalary: 650,
+    executionVelocityMultiplier: 1.30,
+    description: 'Takes total ownership of Cards 1–3 (Target Market, Message Hooks, and Media Channels), keeping founder out of the daily ads weeds.'
+  },
+  {
+    id: 'del_content_eng',
+    roleTitle: 'Content & Conversion Systems Engineer',
+    assignedSpecialistId: 'tm_growth_eng',
+    assignedSpecialistName: 'Marcus / Growth Engineer',
+    responsiblePhases: ['during'],
+    reclaimedHours: 20,
+    monthlySalary: 550,
+    executionVelocityMultiplier: 1.25,
+    description: 'Automates and maintains Cards 4–6 (Lead Magnets, Nurture Content Sequences, and Sales Conversion Guarantees).'
+  },
+  {
+    id: 'del_csm_revops',
+    roleTitle: 'Customer Success & Retention Director',
+    assignedSpecialistId: 'tm_copywriter',
+    assignedSpecialistName: 'Chloe / Success Lead',
+    responsiblePhases: ['after'],
+    reclaimedHours: 20,
+    monthlySalary: 450,
+    executionVelocityMultiplier: 1.25,
+    description: 'Owns Cards 7–9 (World-Class Onboarding Experience, Lifetime Value Ascension, and Systematic Referral Loops).'
+  }
+];
+
+// ---------------------------------------------------------------------------
+// UNIT ECONOMICS & SCALABLE GROWTH ENGINE (Card 12)
+// ---------------------------------------------------------------------------
+export interface ScaleGrowthLever {
+  id: string;
+  name: string;
+  category: 'Payback Compression' | 'Margin Expansion' | 'Capital Reinvestment' | 'Flywheel Acceleration';
+  tagline: string;
+  description: string;
+  ltvMultiplierBoost: number;
+  paybackDaysReduction: number;
+  grossMarginBoostPct: number;
+  monthlyCost: number;
+}
+
+export const SCALE_GROWTH_LEVERS: ScaleGrowthLever[] = [
+  {
+    id: 'lev_annual_prepaid',
+    name: 'Annual Upfront Cashflow Discount (Paid in Full)',
+    category: 'Payback Compression',
+    tagline: 'Zero-wait cashflow financing immediate top-of-funnel ad scaling',
+    description: 'Offers 2 months free when buyers pay for the entire year upfront. Recovers CAC in 0 days, immediately funding subsequent marketing cycles without debt.',
+    ltvMultiplierBoost: 0.15,
+    paybackDaysReduction: 38,
+    grossMarginBoostPct: 8.0,
+    monthlyCost: 0
+  },
+  {
+    id: 'lev_usage_expansion',
+    name: 'Usage-Based Account Expansion Tiers',
+    category: 'Margin Expansion',
+    tagline: 'Autonomous net-revenue-retention (NRR) compounding',
+    description: 'Scales billing smoothly as customer accounts expand team seats or volume, producing >120% Net Revenue Retention without outbound sales intervention.',
+    ltvMultiplierBoost: 0.32,
+    paybackDaysReduction: 16,
+    grossMarginBoostPct: 14.0,
+    monthlyCost: 80
+  },
+  {
+    id: 'lev_profit_reinvestment',
+    name: 'Back-End Profit Arbitrage Reinvestment Loop',
+    category: 'Capital Reinvestment',
+    tagline: 'Allocates 35% of referral & repeat profit directly into top-of-funnel media',
+    description: 'Creates a closed-loop growth machine: profits captured in Cards 7–9 are auto-injected into Cards 1–3 acquisition, outbidding competitors on cold traffic.',
+    ltvMultiplierBoost: 0.22,
+    paybackDaysReduction: 18,
+    grossMarginBoostPct: 6.0,
+    monthlyCost: 150
+  },
+  {
+    id: 'lev_zero_friction_upgrade',
+    name: 'In-App 1-Click Expansion & Add-On Modules',
+    category: 'Flywheel Acceleration',
+    tagline: 'Frictionless checkout for premium modules and integrations',
+    description: 'Presents situational high-margin upgrades at the exact moment of user accomplishment, converting 22% of active users into multi-product accounts.',
+    ltvMultiplierBoost: 0.25,
+    paybackDaysReduction: 14,
+    grossMarginBoostPct: 11.0,
+    monthlyCost: 75
+  }
+];
+
+
 

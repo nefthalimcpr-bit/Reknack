@@ -1,19 +1,23 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&family=Inter:wght@400;500;700&family=Space+Mono&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800;900&display=swap');
 @import "tailwindcss";
 
 :root {
+  /* Strict 6-Color Palette: #183A27, #429E69, #E0F4ED, #F8FAF9, #F2FBF8, #E1E7E4 */
   --bg: #F8FAF9;
   --surface: #FFFFFF;
+  --surface-tint: #F2FBF8;
+  --canvas: #F2FBF8;
   --ink: #183A27;
   --accent: #429E69;
-  --accent-soft: #C5E7D0;
-  --accent-vivid: #61BD72;
-  --muted: #8CCFA8;
-  --border: rgba(24, 58, 39, 0.1);
-  --ink-muted: rgba(24, 58, 39, 0.6);
-  --ink-faint: rgba(24, 58, 39, 0.1);
-  --primary: #61BD72;
-  --tertiary: #C5E7D0;
+  --accent-soft: #E0F4ED;
+  --accent-vivid: #429E69;
+  --muted: #E0F4ED;
+  --border: #E1E7E4;
+  --border-strong: #183A27;
+  --ink-muted: rgba(24, 58, 39, 0.7);
+  --ink-faint: rgba(24, 58, 39, 0.12);
+  --primary: #429E69;
+  --tertiary: #E0F4ED;
 }
 
 html, body, #root {
@@ -21,38 +25,89 @@ html, body, #root {
   margin: 0;
   background-color: var(--bg);
   color: var(--ink);
-  font-family: 'Inter', sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px; /* Standard 16 size for general elements */
+  line-height: 1.5;
   overflow: hidden;
 }
 
+/* Titles and Headings use Poppins */
 h1, h2, h3, h4, h5, h6, .font-poppins {
   font-family: 'Poppins', sans-serif;
 }
 
-.font-mono-code, .meta-label, .label-meta {
-  font-family: 'Space Mono', monospace;
+/* Base UI & Body strictly uses Inter */
+button, input, select, textarea, p, span, div, table, th, td {
+  font-family: 'Inter', sans-serif;
+}
+
+/* Headings inherit Poppins with 18-20px standard for sections */
+h1 {
+  font-size: 1.5rem; /* 24px */
+  font-weight: 800;
+  color: var(--ink);
+}
+
+h2 {
+  font-size: 1.25rem; /* 20px */
+  font-weight: 700;
+  color: var(--ink);
+}
+
+h3 {
+  font-size: 1.125rem; /* 18px */
+  font-weight: 700;
+  color: var(--ink);
+}
+
+h4, h5, h6 {
+  font-size: 1rem; /* 16px standard */
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Minimum font rule: never drop below 12px */
+.text-\[6px\], .text-\[7px\], .text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[11px\] {
+  font-size: 12px !important;
+}
+.text-xs {
+  font-size: 12px !important;
+}
+
+/* Word wrapping to prevent awkward word cut-offs */
+body, table, td, th, p, span, div, h1, h2, h3, h4, h5, h6 {
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .meta-label {
-    font-size: 0.7rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--accent);
-    font-weight: 700;
-    margin-bottom: 8px;
-    display: block;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 700;
+  margin-bottom: 6px;
+  display: block;
 }
 
-.section-title {
-    font-size: 1.5rem;
-    font-weight: 800;
-    margin-bottom: 16px;
-    color: var(--ink);
-    font-family: 'Poppins', sans-serif;
+.section-title, .section-heading {
+  font-size: 1.25rem; /* 20px */
+  font-weight: 800;
+  margin-bottom: 14px;
+  color: var(--ink);
+  font-family: 'Poppins', sans-serif;
+}
+
+.sub-heading {
+  font-size: 1.125rem; /* 18px */
+  font-weight: 700;
+  margin-bottom: 10px;
+  color: var(--ink);
+  font-family: 'Poppins', sans-serif;
 }
 
 /* Scrollbar */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+::-webkit-scrollbar-thumb:hover { background: var(--accent-soft); }

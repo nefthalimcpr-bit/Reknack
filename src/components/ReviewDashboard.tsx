@@ -43,10 +43,10 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({ data, onClose 
       <div className="p-6 bg-[var(--surface)] border-2 border-[var(--border)] rounded-2xl shadow-[0_8px_0_var(--border)] flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-blue-500/10 text-blue-700 border border-blue-500/20 uppercase tracking-wider">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-[#E0F4ED] text-[#183A27] border border-[#429E69]/30 uppercase tracking-wider">
               Management Diagnostic Engine
             </span>
-            <span className="text-[10px] font-mono text-[var(--ink-muted)]">
+            <span className="text-xs font-mono text-[var(--ink-muted)]">
               {data.snapshots.length} Month{data.snapshots.length !== 1 ? 's' : ''} Audited
             </span>
           </div>
@@ -61,7 +61,7 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({ data, onClose 
         {onClose && (
           <button
             onClick={onClose}
-            className="px-4 py-2 text-xs font-bold bg-[var(--bg)] hover:bg-[var(--surface-muted)] text-[var(--ink)] border-2 border-[var(--border)] rounded-xl transition shadow-sm"
+            className="px-4 py-2 text-xs font-bold bg-[var(--bg)] hover:bg-[var(--surface-muted)] text-[var(--ink)] border-2 border-[var(--border)] rounded-xl transition shadow-xs"
           >
             Close Audit
           </button>
@@ -72,7 +72,7 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({ data, onClose 
       <div className="bg-[var(--surface)] border-2 border-[var(--border)] rounded-2xl p-3 shadow-[0_6px_0_var(--border)]">
         <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1">
           <div className="flex items-center gap-1.5 min-w-max">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)] px-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)] px-2">
               Timeline:
             </span>
             {data.snapshots.map(s => {
@@ -88,7 +88,7 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({ data, onClose 
                   }`}
                 >
                   <span>Month {s.month}</span>
-                  <span className={`text-[10px] font-mono ${isSelected ? 'text-emerald-300' : 'text-[var(--ink-muted)]'}`}>
+                  <span className={`text-xs font-mono ${isSelected ? 'text-[#E0F4ED]' : 'text-[var(--ink-muted)]'}`}>
                     ${s.grossRevenue.toLocaleString()}
                   </span>
                 </button>
@@ -98,23 +98,33 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({ data, onClose 
 
           <div className="hidden lg:flex items-center gap-3 text-xs pr-2">
             <span className="text-[var(--ink-muted)]">Cumulative Rev:</span>
-            <span className="font-mono font-black text-emerald-600">${totalRev.toLocaleString()}</span>
+            <span className="font-mono font-black text-[var(--accent)]">${totalRev.toLocaleString()}</span>
           </div>
         </div>
       </div>
 
       {/* Month Deep-Dive Grid */}
-      {activeSnapshot && (
+      {data.snapshots.length === 0 ? (
+        <div className="p-8 bg-[var(--surface)] border-2 border-dashed border-[var(--border)] rounded-2xl text-center space-y-2">
+          <Clock size={32} className="mx-auto text-[var(--accent)]" />
+          <h3 className="text-base font-extrabold text-[var(--ink)] font-poppins">
+            First Operational Cycle Pending
+          </h3>
+          <p className="text-xs text-[var(--ink-muted)] max-w-md mx-auto leading-relaxed">
+            Run your first monthly simulation using the "Run Simulation" button in the right sidebar to generate financial audits, revenue origins, and managerial competency diagnostics.
+          </p>
+        </div>
+      ) : activeSnapshot && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {/* Card 1: Revenue Origin Breakdown */}
           <div className="bg-[var(--surface)] p-5 rounded-2xl border-2 border-[var(--border)] shadow-[0_6px_0_var(--border)] flex flex-col justify-between space-y-4">
             <div>
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-2 mb-3">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 flex items-center gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#183A27] flex items-center gap-1.5">
                   <DollarSign size={13} />
                   <span>Revenue Origins (M{selectedMonth})</span>
                 </span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-700 font-bold">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#E0F4ED] text-[#183A27] border border-[#429E69]/30 font-bold">
                   {Math.round((activeSnapshot.revenueBreakdown.marketingCampaigns / (activeSnapshot.grossRevenue || 1)) * 100)}% Campaign Yield
                 </span>
               </div>
@@ -122,13 +132,13 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({ data, onClose 
               <div className="text-3xl font-black font-poppins text-[var(--ink)] mb-1">
                 ${activeSnapshot.grossRevenue.toLocaleString()}
               </div>
-              <p className="text-[10px] text-[var(--ink-muted)] mb-3">Gross realized top-line revenue for this operational cycle</p>
+              <p className="text-xs text-[var(--ink-muted)] mb-3">Gross realized top-line revenue for this operational cycle</p>
 
               {/* Breakdown Stack */}
               <div className="space-y-2 text-xs">
                 <div className="flex justify-between items-center p-2.5 bg-[var(--bg)] border border-[var(--border)] rounded-xl">
                   <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 rounded-full bg-blue-500" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-[#183A27]" />
                     <span className="text-[var(--ink)] font-medium">Baseline Organic:</span>
                   </div>
                   <span className="font-mono font-bold text-[var(--ink)]">
@@ -138,31 +148,31 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({ data, onClose 
 
                 <div className="flex justify-between items-center p-2.5 bg-[var(--bg)] border border-[var(--border)] rounded-xl">
                   <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-[#429E69]" />
                     <span className="text-[var(--ink)] font-medium">Marketing & Sales Campaigns:</span>
                   </div>
-                  <span className="font-mono font-bold text-emerald-600">
+                  <span className="font-mono font-bold text-[var(--accent)]">
                     +${activeSnapshot.revenueBreakdown.marketingCampaigns.toLocaleString()}
                   </span>
                 </div>
 
                 <div className="flex justify-between items-center p-2.5 bg-[var(--bg)] border border-[var(--border)] rounded-xl">
                   <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 rounded-full bg-purple-500" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-[#2D6A4F]" />
                     <span className="text-[var(--ink)] font-medium">Upsells & Retention:</span>
                   </div>
-                  <span className="font-mono font-bold text-purple-600">
+                  <span className="font-mono font-bold text-[#2D6A4F]">
                     +${activeSnapshot.revenueBreakdown.upsellCrossSell.toLocaleString()}
                   </span>
                 </div>
 
                 {activeSnapshot.revenueBreakdown.oneTimeInjections > 0 && (
-                  <div className="flex justify-between items-center p-2.5 bg-amber-500/10 border border-amber-500/20 rounded-xl">
+                  <div className="flex justify-between items-center p-2.5 bg-[#E0F4ED] border border-[#429E69]/30 rounded-xl">
                     <div className="flex items-center gap-2">
-                      <div className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-                      <span className="text-amber-800 font-medium">One-Time Capital Injections:</span>
+                      <div className="w-2.5 h-2.5 rounded-full bg-[#183A27]" />
+                      <span className="text-[#183A27] font-medium">One-Time Capital Injections:</span>
                     </div>
-                    <span className="font-mono font-bold text-amber-700">
+                    <span className="font-mono font-bold text-[#183A27]">
                       +${activeSnapshot.revenueBreakdown.oneTimeInjections.toLocaleString()}
                     </span>
                   </div>
@@ -171,7 +181,7 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({ data, onClose 
             </div>
 
             {/* Micro Health Indicator */}
-            <div className="pt-2 border-t border-[var(--border)] flex justify-between items-center text-[10px]">
+            <div className="pt-2 border-t border-[var(--border)] flex justify-between items-center text-xs">
               <span className="text-[var(--ink-muted)]">CAC Efficiency:</span>
               <span className="font-mono font-bold text-[var(--ink)]">${activeSnapshot.cac || 38}/lead</span>
             </div>
@@ -181,11 +191,11 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({ data, onClose 
           <div className="bg-[var(--surface)] p-5 rounded-2xl border-2 border-[var(--border)] shadow-[0_6px_0_var(--border)] flex flex-col justify-between space-y-4">
             <div>
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-2 mb-3">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-purple-600 flex items-center gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#183A27] flex items-center gap-1.5">
                   <TrendingUp size={13} />
                   <span>Budget Liquidity Dynamics</span>
                 </span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/10 text-purple-700 font-bold">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#E0F4ED] text-[#183A27] border border-[#429E69]/30 font-bold">
                   Reinvestment Engine
                 </span>
               </div>
@@ -194,39 +204,39 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({ data, onClose 
                 <div className="p-2.5 bg-[var(--bg)] border border-[var(--border)] rounded-xl flex justify-between items-center">
                   <div>
                     <span className="text-[var(--ink)] font-bold block">Starting Liquid Reserves:</span>
-                    <span className="text-[9px] text-[var(--ink-muted)]">Beginning of month balance</span>
+                    <span className="text-xs text-[var(--ink-muted)]">Beginning of month balance</span>
                   </div>
                   <span className="font-mono font-bold text-[var(--ink)]">
                     ${activeSnapshot.startingBudget.toLocaleString()}
                   </span>
                 </div>
 
-                <div className="p-2.5 bg-amber-500/5 border border-amber-500/20 rounded-xl flex justify-between items-center">
+                <div className="p-2.5 bg-[#E0F4ED]/60 border border-[#429E69]/30 rounded-xl flex justify-between items-center">
                   <div>
-                    <span className="text-amber-900 font-bold block">Board / Outside Capital Injections:</span>
-                    <span className="text-[9px] text-amber-800/80">Subsidized capital additions</span>
+                    <span className="text-[#183A27] font-bold block">Board / Outside Capital Injections:</span>
+                    <span className="text-xs text-[#183A27]/80">Subsidized capital additions</span>
                   </div>
-                  <span className="font-mono font-bold text-amber-700">
+                  <span className="font-mono font-bold text-[#183A27]">
                     +${activeSnapshot.budgetAddedByCompany.toLocaleString()}
                   </span>
                 </div>
 
-                <div className="p-2.5 bg-emerald-500/5 border border-emerald-500/20 rounded-xl flex justify-between items-center">
+                <div className="p-2.5 bg-[#E0F4ED] border border-[#429E69]/30 rounded-xl flex justify-between items-center">
                   <div>
-                    <span className="text-emerald-900 font-bold block">Reinvested Revenue Budget:</span>
-                    <span className="text-[9px] text-emerald-800/80">Self-sustaining operating cash flow</span>
+                    <span className="text-[#183A27] font-bold block">Reinvested Revenue Budget:</span>
+                    <span className="text-xs text-[#183A27]/80">Self-sustaining operating cash flow</span>
                   </div>
-                  <span className="font-mono font-bold text-emerald-700">
+                  <span className="font-mono font-bold text-[#183A27]">
                     +${activeSnapshot.budgetGeneratedByRevenue.toLocaleString()}
                   </span>
                 </div>
 
-                <div className="p-3 bg-[var(--ink)] text-white rounded-xl flex justify-between items-center mt-2 shadow-sm">
+                <div className="p-3 bg-[var(--ink)] text-white rounded-xl flex justify-between items-center mt-2 shadow-xs">
                   <div>
                     <span className="font-bold text-xs block">Ending Liquid Budget:</span>
-                    <span className="text-[9px] text-slate-300">Carried to next turn</span>
+                    <span className="text-xs text-slate-300">Carried to next turn</span>
                   </div>
-                  <span className="text-base font-mono font-black text-emerald-300">
+                  <span className="text-base font-mono font-black text-[#E0F4ED]">
                     ${activeSnapshot.endingBudget.toLocaleString()}
                   </span>
                 </div>
@@ -234,12 +244,12 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({ data, onClose 
             </div>
 
             {/* Burnout & Stress Gauge */}
-            <div className="pt-2 border-t border-[var(--border)] flex justify-between items-center text-[10px]">
+            <div className="pt-2 border-t border-[var(--border)] flex justify-between items-center text-xs">
               <span className="text-[var(--ink-muted)] flex items-center gap-1">
-                <Flame size={12} className={activeSnapshot.teamBurnout > 65 ? 'text-rose-500' : 'text-amber-500'} />
+                <Flame size={12} className={activeSnapshot.teamBurnout > 65 ? 'text-[#183A27] font-bold' : 'text-[var(--accent)]'} />
                 <span>Team Stress / Burnout Index:</span>
               </span>
-              <span className={`font-mono font-bold ${activeSnapshot.teamBurnout > 65 ? 'text-rose-600' : 'text-emerald-600'}`}>
+              <span className="font-mono font-bold text-[#183A27]">
                 {activeSnapshot.teamBurnout}% ({activeSnapshot.teamBurnout > 65 ? 'Critical' : 'Healthy'})
               </span>
             </div>
@@ -249,11 +259,11 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({ data, onClose 
           <div className="bg-[var(--surface)] p-5 rounded-2xl border-2 border-[var(--border)] shadow-[0_6px_0_var(--border)] flex flex-col justify-between space-y-4">
             <div>
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-2 mb-3">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 flex items-center gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#183A27] flex items-center gap-1.5">
                   <Layers size={13} />
                   <span>Action Audits & Trade-Offs</span>
                 </span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-700 font-bold">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#E0F4ED] text-[#183A27] border border-[#429E69]/30 font-bold">
                   {activeLogs.length} Executed
                 </span>
               </div>
@@ -270,16 +280,27 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({ data, onClose 
                   activeLogs.map((log, idx) => (
                     <div key={idx} className="p-2.5 bg-[var(--bg)] rounded-xl border border-[var(--border)] text-xs space-y-1">
                       <div className="flex justify-between items-start">
-                        <span className="font-bold text-[var(--ink)]">{log.label}</span>
-                        <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded bg-blue-500/10 text-blue-700">
-                          {log.category}
-                        </span>
+                        <span className="font-bold text-[var(--ink)]">{log.tacticName || log.label}</span>
+                        <div className="flex items-center gap-1.5">
+                          {log.alignmentScore && (
+                            <span className={`text-xs font-mono font-bold px-1.5 py-0.5 rounded border ${
+                              log.alignmentScore.includes('100% Aligned')
+                                ? 'bg-[#E0F4ED] text-[#183A27] border-[#429E69]/30'
+                                : 'bg-[#E1E7E4] text-[var(--ink-muted)] border-[var(--border)]'
+                            }`}>
+                              {log.alignmentScore.includes('100% Aligned') ? '★ Aligned (+20%)' : 'Base Rate'}
+                            </span>
+                          )}
+                          <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-[#E0F4ED] text-[#183A27] border border-[#429E69]/20">
+                            {log.category}
+                          </span>
+                        </div>
                       </div>
-                      <p className="text-[10px] text-[var(--ink-muted)]">
-                        <strong className="text-[var(--ink)]">Impact:</strong> {log.actualImpactSummary}
+                      <p className="text-xs text-[var(--ink-muted)]">
+                        <strong className="text-[var(--ink)]">Impact:</strong> {log.actualImpact || log.actualImpactSummary}
                       </p>
-                      <div className="text-[10px] text-amber-800 bg-amber-500/10 p-1.5 rounded-md border border-amber-500/20">
-                        <strong>Trade-off:</strong> {log.tradeOffObserved}
+                      <div className="text-xs text-[#183A27] bg-[#E0F4ED] p-1.5 rounded-md border border-[#429E69]/20">
+                        <strong>Diagnostic:</strong> {log.efficiencyDiagnostic || log.tradeOffObserved}
                       </div>
                     </div>
                   ))
@@ -289,36 +310,36 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({ data, onClose 
 
             {/* Category Allocation Ratios */}
             <div className="pt-2 border-t border-[var(--border)]">
-              <span className="text-[9px] font-bold uppercase text-[var(--ink-muted)] block mb-1">
+              <span className="text-xs font-bold uppercase text-[var(--ink-muted)] block mb-1">
                 Resource Allocation Weight (M{selectedMonth}):
               </span>
-              <div className="flex h-2 rounded-full overflow-hidden bg-slate-200">
+              <div className="flex h-2 rounded-full overflow-hidden bg-[#E1E7E4]">
                 <div
                   style={{ width: `${(activeSnapshot.budgetAllocationRatio.MARKETING || 0.5) * 100}%` }}
-                  className="bg-blue-500"
+                  className="bg-[#183A27]"
                   title="Marketing"
                 />
                 <div
                   style={{ width: `${(activeSnapshot.budgetAllocationRatio.OPERATIONS || 0.25) * 100}%` }}
-                  className="bg-purple-500"
+                  className="bg-[#429E69]"
                   title="Operations"
                 />
                 <div
                   style={{ width: `${(activeSnapshot.budgetAllocationRatio.HR || 0.15) * 100}%` }}
-                  className="bg-amber-500"
+                  className="bg-[#2D6A4F]"
                   title="HR"
                 />
                 <div
                   style={{ width: `${(activeSnapshot.budgetAllocationRatio.STRATEGY || 0.1) * 100}%` }}
-                  className="bg-emerald-500"
+                  className="bg-[#E0F4ED]"
                   title="Strategy"
                 />
               </div>
-              <div className="flex justify-between text-[8px] font-mono text-[var(--ink-muted)] mt-1">
-                <span className="text-blue-600">Mkt: {Math.round((activeSnapshot.budgetAllocationRatio.MARKETING || 0.5) * 100)}%</span>
-                <span className="text-purple-600">Ops: {Math.round((activeSnapshot.budgetAllocationRatio.OPERATIONS || 0.25) * 100)}%</span>
-                <span className="text-amber-600">HR: {Math.round((activeSnapshot.budgetAllocationRatio.HR || 0.15) * 100)}%</span>
-                <span className="text-emerald-600">Strat: {Math.round((activeSnapshot.budgetAllocationRatio.STRATEGY || 0.1) * 100)}%</span>
+              <div className="flex justify-between text-xs font-mono text-[var(--ink-muted)] mt-1">
+                <span className="text-[#183A27]">Mkt: {Math.round((activeSnapshot.budgetAllocationRatio.MARKETING || 0.5) * 100)}%</span>
+                <span className="text-[#429E69]">Ops: {Math.round((activeSnapshot.budgetAllocationRatio.OPERATIONS || 0.25) * 100)}%</span>
+                <span className="text-[#2D6A4F]">HR: {Math.round((activeSnapshot.budgetAllocationRatio.HR || 0.15) * 100)}%</span>
+                <span className="text-[#183A27]">Strat: {Math.round((activeSnapshot.budgetAllocationRatio.STRATEGY || 0.1) * 100)}%</span>
               </div>
             </div>
           </div>
@@ -341,7 +362,7 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({ data, onClose 
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold text-[var(--ink-muted)] uppercase tracking-wider">
+            <span className="text-xs font-bold text-[var(--ink-muted)] uppercase tracking-wider">
               Cumulative Rating:
             </span>
             <span className="text-sm font-black font-mono text-[var(--accent-vivid)]">
@@ -372,10 +393,10 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({ data, onClose 
                     <span
                       className={`text-xs font-mono font-bold px-2.5 py-0.5 rounded-full border ${
                         isTop
-                          ? 'bg-emerald-500/10 text-emerald-800 border-emerald-500/30'
+                          ? 'bg-[#E0F4ED] text-[#183A27] border-[#429E69]/30'
                           : isMedium
-                          ? 'bg-blue-500/10 text-blue-800 border-blue-500/30'
-                          : 'bg-rose-500/10 text-rose-800 border-rose-500/30'
+                          ? 'bg-[#F2FBF8] text-[#2D6A4F] border-[#E1E7E4]'
+                          : 'bg-[#E1E7E4] text-[#183A27] border-[#183A27]/20'
                       }`}
                     >
                       {gap.score} / 100
@@ -386,26 +407,26 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({ data, onClose 
                   <div className="w-full bg-[var(--surface-muted)] h-2 rounded-full overflow-hidden mb-3 border border-[var(--border)]">
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
-                        isTop ? 'bg-emerald-500' : isMedium ? 'bg-blue-500' : 'bg-rose-500'
+                        isTop ? 'bg-[var(--accent)]' : isMedium ? 'bg-[#2D6A4F]' : 'bg-[#183A27]'
                       }`}
                       style={{ width: `${gap.score}%` }}
                     />
                   </div>
 
                   <p className="text-xs text-[var(--ink)] leading-relaxed">
-                    <strong className="text-[var(--ink-muted)] text-[11px] uppercase tracking-wider block mb-0.5">
+                    <strong className="text-[var(--ink-muted)] text-xs uppercase tracking-wider block mb-0.5">
                       Observed Pattern:
                     </strong>
                     {gap.observedPattern}
                   </p>
                 </div>
 
-                <div className="p-3 bg-blue-500/5 border border-blue-500/20 rounded-xl text-xs text-blue-950 dark:text-blue-200">
-                  <div className="flex items-center gap-1.5 font-bold text-blue-700 dark:text-blue-400 mb-0.5">
+                <div className="p-3 bg-[#E0F4ED] border border-[#429E69]/30 rounded-xl text-xs text-[#183A27]">
+                  <div className="flex items-center gap-1.5 font-bold text-[#183A27] mb-0.5">
                     <Sparkles size={12} />
                     <span>Managerial Recommendation:</span>
                   </div>
-                  <p className="text-[11px] leading-relaxed opacity-90">{gap.recommendation}</p>
+                  <p className="text-xs leading-relaxed opacity-90">{gap.recommendation}</p>
                 </div>
               </div>
             );

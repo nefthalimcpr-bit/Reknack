@@ -92,6 +92,45 @@ export function calculateHormoziOfferScore(item: CatalogItem): HormoziScoreResul
   }
   effortSacrifice = Math.min(10, Math.max(1, effortSacrifice));
 
+  // Factor in Offer Customization Pricing Strategies
+  const strategies = item.pricingStrategies || [];
+  if (strategies.includes('anchor_pricing')) {
+    dreamOutcome += 1.5;
+    feedback.push('Anchor Pricing: Displays high comparative baseline, elevating perceived value.');
+  }
+  if (strategies.includes('bundling')) {
+    perceivedLikelihood += 1.0;
+    effortSacrifice -= 1.0;
+  }
+  if (strategies.includes('psychological_pricing')) {
+    timeDelay -= 0.5;
+  }
+  if (strategies.includes('loss_leader')) {
+    perceivedLikelihood += 2.0;
+  }
+  if (strategies.includes('urgency_scarcity')) {
+    timeDelay -= 1.5;
+  }
+  if (strategies.includes('volume_discrimination')) {
+    perceivedLikelihood += 1.0;
+  }
+  if (strategies.includes('captive_pricing')) {
+    dreamOutcome += 1.0;
+  }
+
+  // Factor in Opposing Counter-Keywords in Bonuses (lowers effort & time delay)
+  const counterKeywordsList = activeBonuses.flatMap(b => b.counterKeywords || []);
+  if (counterKeywordsList.length > 0) {
+    timeDelay -= Math.min(3, counterKeywordsList.length * 0.8);
+    effortSacrifice -= Math.min(3, counterKeywordsList.length * 0.8);
+    feedback.push(`Opposing Keywords (${counterKeywordsList.length}): Directly breaks buyer hesitation and setup friction.`);
+  }
+
+  dreamOutcome = Math.min(10, Math.max(1, dreamOutcome));
+  perceivedLikelihood = Math.min(10, Math.max(1, perceivedLikelihood));
+  timeDelay = Math.min(10, Math.max(1, timeDelay));
+  effortSacrifice = Math.min(10, Math.max(1, effortSacrifice));
+
   // Hormozi Value Equation calculation
   // Value = (Dream Outcome * Likelihood) / (Time Delay * Effort)
   const numerator = dreamOutcome * perceivedLikelihood;
