@@ -37,10 +37,28 @@ export interface ActionAuditLog {
 }
 
 export interface SkillGapAnalysis {
-  competency: 'Financial Acumen' | 'Operational Efficiency' | 'People & Culture' | 'Growth Execution';
+  competency: string;
   score: number; // 0 - 100
   observedPattern: string;
   recommendation: string;
+  isPrimaryStrength?: boolean;
+}
+
+export interface ExecutiveEvaluationContext {
+  snapshots: MonthlyMetricSnapshot[];
+  logs: ActionAuditLog[];
+  currentTurn?: number;
+  budget?: number;
+  currentCosts?: number;
+  businessActions?: any[];
+  teamDossiers?: Record<string, any>;
+  systemTools?: any[];
+  selectedTools?: string[];
+  prioritizedKpis?: Record<string, any>;
+  prioritizedOpportunity?: any;
+  campaigns?: any[];
+  catalog?: any[];
+  wellnessLevel?: number;
 }
 
 export interface ComprehensiveReviewData {

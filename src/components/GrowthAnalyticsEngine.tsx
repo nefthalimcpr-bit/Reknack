@@ -310,6 +310,23 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
     }
   };
 
+  // Navigate & scroll directly to corresponding channel card
+  const handlePillarClick = (pillarId: string) => {
+    if (matrixDisplayMode === 'table') {
+      setMatrixDisplayMode('both');
+    }
+    setTimeout(() => {
+      const el = document.getElementById(`channel-card-${pillarId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.classList.add('ring-4', 'ring-[#429E69]', 'border-[#429E69]');
+        setTimeout(() => {
+          el.classList.remove('ring-4', 'ring-[#429E69]', 'border-[#429E69]');
+        }, 1800);
+      }
+    }, 60);
+  };
+
   // Trajectory badge helper
   const renderTrajectoryBadge = (trajectory: PillarChannelData['overallTrajectory'], rate: number) => {
     switch (trajectory) {
@@ -674,11 +691,9 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                   <thead>
                     <tr className="border-b-2 border-[var(--border)] text-[var(--ink-muted)] font-mono uppercase text-xs">
                       <th className="pb-3 font-bold">Marketing & Sales Pillar</th>
-                      <th className="pb-3 font-bold">Primary KPI (Prioritized)</th>
-                      <th className="pb-3 font-bold">Baseline</th>
-                      <th className="pb-3 font-bold">KPI Trajectory</th>
-                      <th className="pb-3 font-bold min-w-[220px]">What Impacted This KPI (Growth Levers)</th>
-                      <th className="pb-3 font-bold">Lead Engine Alignment</th>
+                      <th className="pb-3 font-bold">Primary KPI</th>
+                      <th className="pb-3 font-bold">Baseline & Trajectory</th>
+                      <th className="pb-3 font-bold min-w-[240px]">What Impacted This KPI (Growth Levers)</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border)] font-medium text-[var(--ink)]">
@@ -688,54 +703,61 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                       return (
                         <tr
                           key={pillar.id}
-                          className="hover:bg-[var(--canvas)] transition-colors"
+                          onClick={() => handlePillarClick(pillar.id)}
+                          className="hover:bg-[#E0F4ED]/50 transition-colors cursor-pointer group"
+                          title={`Click to open Channel ${idx + 1}: ${pillar.title} card`}
                         >
-                          {/* Pillar Name & Subtitle */}
+                          {/* Pillar Name with Subtitle Explanation as Hover Text */}
                           <td className="py-4 font-bold">
                             <div className="flex items-center gap-2.5">
-                              <div className="p-2 rounded-xl bg-[#E0F4ED] text-[#183A27] border border-[#429E69]/30 shrink-0">
+                              <div className="p-2 rounded-xl bg-[#E0F4ED] text-[#183A27] border border-[#429E69]/30 shrink-0 group-hover:bg-[#183A27] group-hover:text-white transition-colors">
                                 <Icon className="w-4 h-4" />
                               </div>
-                              <div>
+                              <div className="group/pillar relative" title={pillar.channelSubtitle}>
                                 <span className="text-xs font-mono text-[var(--ink-muted)] block uppercase">
                                   Channel {idx + 1}
                                 </span>
-                                <span className="text-xs font-black text-[var(--ink)] block">
+                                <span className="text-xs font-black text-[var(--ink)] block group-hover:text-[#183A27] transition-colors underline decoration-dotted decoration-[#429E69]/50 underline-offset-2">
                                   {pillar.title}
                                 </span>
-                                <span className="text-xs text-[var(--ink-muted)] block">
-                                  {pillar.channelSubtitle}
-                                </span>
+                                {/* Rich Hover Tooltip for Subtitle/Explanation */}
+                                <div className="absolute left-0 bottom-full mb-1.5 hidden group-hover/pillar:block z-30 w-72 p-2.5 rounded-xl bg-[#183A27] text-white text-xs font-normal shadow-xl border border-[#429E69]/40 pointer-events-none">
+                                  <div className="font-bold text-[#A3E3C8] text-xs mb-0.5">Channel Scope:</div>
+                                  <p className="leading-relaxed">{pillar.channelSubtitle}</p>
+                                  <div className="text-[11px] text-white/70 mt-1 font-mono">Click row to jump to channel card ↓</div>
+                                </div>
                               </div>
                             </div>
                           </td>
 
-                          {/* Primary KPI */}
+                          {/* Primary KPI (Prioritized Tag Removed) */}
                           <td className="py-4">
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-mono font-black text-sm text-[var(--ink)] block">
-                                {pillar.primaryValue}
-                              </span>
-                              <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-[#E0F4ED] text-[#183A27] border border-[#429E69]/30">
-                                Prioritized
-                              </span>
-                            </div>
+                            <span className="font-mono font-black text-sm text-[var(--ink)] block">
+                              {pillar.primaryValue}
+                            </span>
                             <span className="text-xs text-[var(--ink-muted)] block">
                               {pillar.primaryMetric}
                             </span>
                           </td>
 
-                          {/* Baseline */}
-                          <td className="py-4 font-mono text-xs text-[var(--ink-muted)]">
-                            {pillar.kpis[0]?.baseline || 'N/A'}
-                          </td>
-
-                          {/* Trajectory */}
+                          {/* Merged Baseline & KPI Trajectory (Percentage only, no High/Steady/No Growth text) */}
                           <td className="py-4">
-                            {renderTrajectoryBadge(pillar.overallTrajectory, pillar.growthRatePercent)}
+                            <div className="flex flex-col gap-1 items-start">
+                              <span className="font-mono font-bold text-xs text-[var(--ink)]">
+                                {pillar.kpis[0]?.baseline || 'N/A'}
+                              </span>
+                              <span className="inline-flex items-center gap-1 text-xs font-mono font-bold px-2 py-0.5 rounded bg-[#E0F4ED] text-[#183A27] border border-[#429E69]/30">
+                                {pillar.growthRatePercent >= 0 ? (
+                                  <ArrowUpRight className="w-3.5 h-3.5 text-[#429E69]" />
+                                ) : (
+                                  <ArrowDownRight className="w-3.5 h-3.5 text-[#2D6A4F]" />
+                                )}
+                                {pillar.growthRatePercent >= 0 ? `+${pillar.growthRatePercent}%` : `${pillar.growthRatePercent}%`}
+                              </span>
+                            </div>
                           </td>
 
-                          {/* What Impacted This KPI */}
+                          {/* What Impacted This KPI (Growth Levers) */}
                           <td className="py-4">
                             <div className="space-y-1">
                               {primaryGrowthDriver && (
@@ -748,14 +770,6 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                                 {primaryGrowthDriver?.impactDescription || pillar.statusSummary}
                               </p>
                             </div>
-                          </td>
-
-                          {/* Lead Engine Alignment */}
-                          <td className="py-4">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-[var(--canvas)] border border-[var(--border)] text-[var(--ink)]">
-                              <CheckCircle2 className="w-3 h-3 text-[var(--accent)]" />
-                              {pillar.leadEngineTie.activeLevers[0] || 'Grounded'}
-                            </span>
                           </td>
                         </tr>
                       );
@@ -775,7 +789,8 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
                 return (
                   <div
                     key={pillar.id}
-                    className="p-6 bg-[var(--surface)] rounded-2xl border-2 border-[var(--border)] shadow-[0_8px_0_var(--border)] space-y-5"
+                    id={`channel-card-${pillar.id}`}
+                    className="p-6 bg-[var(--surface)] rounded-2xl border-2 border-[var(--border)] shadow-[0_8px_0_var(--border)] space-y-5 transition-all duration-300"
                   >
                     {/* Pillar Card Header */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">

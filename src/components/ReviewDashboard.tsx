@@ -346,93 +346,146 @@ export const ReviewDashboard: React.FC<ReviewDashboardProps> = ({ data, onClose 
         </div>
       )}
 
-      {/* Identified Managerial Skill Gaps Section */}
-      <div className="bg-[var(--surface)] p-6 rounded-2xl border-2 border-[var(--border)] shadow-[0_8px_0_var(--border)] space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <Award size={18} className="text-[var(--accent)]" />
-              <h3 className="text-base font-extrabold text-[var(--ink)] font-poppins">
-                Executive Leadership Competencies & Skill Gaps
-              </h3>
-            </div>
-            <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-              Algorithmic diagnosis of decision consistency, budget allocation adaptability, and team sustainability over time.
-            </p>
-          </div>
+      {/* Executive Leadership Competencies & Skill Gaps Section */}
+      {(() => {
+        const topCompetency = data.identifiedSkillGaps.reduce(
+          (max, g) => (g.score > max.score ? g : max),
+          data.identifiedSkillGaps[0] || { score: 0, competency: '' }
+        );
+        const hasAnyPoints = data.identifiedSkillGaps.some(g => g.score > 0);
 
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-[var(--ink-muted)] uppercase tracking-wider">
-              Cumulative Rating:
-            </span>
-            <span className="text-sm font-black font-mono text-[var(--accent-vivid)]">
-              {Math.round(
-                data.identifiedSkillGaps.reduce((acc, g) => acc + g.score, 0) /
-                  (data.identifiedSkillGaps.length || 1)
-              )}{' '}
-              / 100
-            </span>
-          </div>
-        </div>
+        const getCompetencyIcon = (name: string) => {
+          if (name.includes('Budget') || name.includes('Financial')) return DollarSign;
+          if (name.includes('Analytical') || name.includes('Prioritization')) return BarChart3;
+          if (name.includes('People') || name.includes('Culture')) return Users;
+          return Layers;
+        };
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-          {data.identifiedSkillGaps.map((gap, idx) => {
-            const isTop = gap.score >= 80;
-            const isMedium = gap.score >= 60 && gap.score < 80;
-
-            return (
-              <div
-                key={idx}
-                className="p-4 bg-[var(--bg)] rounded-xl border-2 border-[var(--border)] shadow-sm flex flex-col justify-between space-y-3 hover:border-[var(--accent)] transition-all"
-              >
-                <div>
-                  <div className="flex justify-between items-center mb-2">
-                    <span className="text-sm font-extrabold text-[var(--ink)] font-poppins">
-                      {gap.competency}
-                    </span>
-                    <span
-                      className={`text-xs font-mono font-bold px-2.5 py-0.5 rounded-full border ${
-                        isTop
-                          ? 'bg-[#E0F4ED] text-[#183A27] border-[#429E69]/30'
-                          : isMedium
-                          ? 'bg-[#F2FBF8] text-[#2D6A4F] border-[#E1E7E4]'
-                          : 'bg-[#E1E7E4] text-[#183A27] border-[#183A27]/20'
-                      }`}
-                    >
-                      {gap.score} / 100
-                    </span>
-                  </div>
-
-                  {/* Progress Gauge */}
-                  <div className="w-full bg-[var(--surface-muted)] h-2 rounded-full overflow-hidden mb-3 border border-[var(--border)]">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${
-                        isTop ? 'bg-[var(--accent)]' : isMedium ? 'bg-[#2D6A4F]' : 'bg-[#183A27]'
-                      }`}
-                      style={{ width: `${gap.score}%` }}
-                    />
-                  </div>
-
-                  <p className="text-xs text-[var(--ink)] leading-relaxed">
-                    <strong className="text-[var(--ink-muted)] text-xs uppercase tracking-wider block mb-0.5">
-                      Observed Pattern:
-                    </strong>
-                    {gap.observedPattern}
-                  </p>
+        return (
+          <div className="bg-[var(--surface)] p-6 rounded-2xl border-2 border-[var(--border)] shadow-[0_8px_0_var(--border)] space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Award size={18} className="text-[var(--accent)]" />
+                  <h3 className="text-base font-extrabold text-[var(--ink)] font-poppins">
+                    Executive Leadership Competencies & Skill Gaps
+                  </h3>
                 </div>
-
-                <div className="p-3 bg-[#E0F4ED] border border-[#429E69]/30 rounded-xl text-xs text-[#183A27]">
-                  <div className="flex items-center gap-1.5 font-bold text-[#183A27] mb-0.5">
-                    <Sparkles size={12} />
-                    <span>Managerial Recommendation:</span>
-                  </div>
-                  <p className="text-xs leading-relaxed opacity-90">{gap.recommendation}</p>
-                </div>
+                <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+                  Algorithmic diagnosis of decision consistency, budget allocation adaptability, and team sustainability over time.
+                </p>
               </div>
-            );
-          })}
-        </div>
-      </div>
+
+              {/* Dominant Strength Indicator (Replaces Old Average) */}
+              {hasAnyPoints ? (
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                  <span className="text-xs font-bold text-[var(--ink-muted)] uppercase tracking-wider flex items-center gap-1">
+                    <Sparkles size={13} className="text-[var(--accent)]" />
+                    Leading Strength:
+                  </span>
+                  <span className="text-xs font-black font-mono px-3 py-1 rounded-full bg-[#E0F4ED] text-[#183A27] border border-[#429E69]/30 uppercase tracking-wide">
+                    {topCompetency.competency} · {topCompetency.score} pts
+                  </span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                  <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-[#E0F4ED] text-[#183A27] border border-[#429E69]/30 uppercase tracking-wide flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-[#429E69] animate-pulse" />
+                    Round 1 Baseline · Awaiting Initial Actions
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+              {data.identifiedSkillGaps.map((gap, idx) => {
+                const Icon = getCompetencyIcon(gap.competency);
+                const isTop = gap.score >= 75;
+                const isMedium = gap.score >= 40 && gap.score < 75;
+                const isStarter = gap.score > 0 && gap.score < 40;
+                const isEmpty = gap.score === 0;
+                const isPrimary = hasAnyPoints && gap.competency === topCompetency.competency && gap.score > 0;
+
+                return (
+                  <div
+                    key={idx}
+                    className={`p-4 bg-[var(--bg)] rounded-xl border-2 transition-all flex flex-col justify-between space-y-3 ${
+                      isPrimary 
+                        ? 'border-[#429E69] shadow-[0_4px_12px_rgba(66,158,105,0.12)]' 
+                        : 'border-[var(--border)] shadow-sm hover:border-[var(--accent)]'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex justify-between items-center mb-2 gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-6 h-6 rounded-lg bg-[#E0F4ED] border border-[#429E69]/30 flex items-center justify-center text-[#183A27] shrink-0">
+                            <Icon size={13} />
+                          </div>
+                          <span className="text-sm font-extrabold text-[var(--ink)] font-poppins truncate">
+                            {gap.competency}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {isPrimary && (
+                            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-[#183A27] text-white">
+                              ★ Strength
+                            </span>
+                          )}
+                          <span
+                            className={`text-xs font-mono font-bold px-2.5 py-0.5 rounded-full border ${
+                              isEmpty
+                                ? 'bg-[var(--canvas)] text-[var(--ink-muted)] border-[var(--border)]'
+                                : isTop
+                                ? 'bg-[#E0F4ED] text-[#183A27] border-[#429E69]/30 font-black'
+                                : isMedium
+                                ? 'bg-[#F2FBF8] text-[#183A27] border-[#429E69]/20'
+                                : 'bg-[#E1E7E4] text-[#183A27] border-[#183A27]/20'
+                            }`}
+                          >
+                            {gap.score} / 100
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Progress Gauge */}
+                      <div className="w-full bg-[var(--surface-muted)] h-2 rounded-full overflow-hidden mb-3 border border-[var(--border)]">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            isEmpty
+                              ? 'bg-transparent'
+                              : isTop
+                              ? 'bg-[#429E69]'
+                              : isMedium
+                              ? 'bg-[#2D6A4F]'
+                              : 'bg-[#183A27]'
+                          }`}
+                          style={{ width: `${gap.score}%` }}
+                        />
+                      </div>
+
+                      <p className="text-xs text-[var(--ink)] leading-relaxed">
+                        <strong className="text-[var(--ink-muted)] text-xs uppercase tracking-wider block mb-0.5">
+                          Observed Pattern:
+                        </strong>
+                        {gap.observedPattern}
+                      </p>
+                    </div>
+
+                    <div className="p-3 bg-[#E0F4ED] border border-[#429E69]/30 rounded-xl text-xs text-[#183A27]">
+                      <div className="flex items-center gap-1.5 font-bold text-[#183A27] mb-0.5">
+                        <Sparkles size={12} />
+                        <span>Managerial Recommendation:</span>
+                      </div>
+                      <p className="text-xs leading-relaxed opacity-90">{gap.recommendation}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

@@ -1389,8 +1389,38 @@ export default function App() {
   const canSimulate = businessPrompt.length > 10 && managerAllocatedFocusHours <= managerTotalFocusHours && gameState.budget >= currentCosts;
 
   const skillGaps = useMemo(() => {
-    return AnalyticsEngine.analyzeSkillGaps(reviewSnapshots, reviewActionLogs);
-  }, [reviewSnapshots, reviewActionLogs]);
+    return AnalyticsEngine.analyzeSkillGaps({
+      snapshots: reviewSnapshots,
+      logs: reviewActionLogs,
+      currentTurn: gameState.turn,
+      budget: gameState.budget,
+      currentCosts,
+      businessActions,
+      teamDossiers,
+      systemTools,
+      selectedTools,
+      prioritizedKpis,
+      prioritizedOpportunity,
+      campaigns,
+      catalog,
+      wellnessLevel
+    });
+  }, [
+    reviewSnapshots,
+    reviewActionLogs,
+    gameState.turn,
+    gameState.budget,
+    currentCosts,
+    businessActions,
+    teamDossiers,
+    systemTools,
+    selectedTools,
+    prioritizedKpis,
+    prioritizedOpportunity,
+    campaigns,
+    catalog,
+    wellnessLevel
+  ]);
 
   const updateStat = (key: keyof typeof stats) => {
     if (gameState.unallocatedStats <= 0) return;
