@@ -73,6 +73,7 @@ interface GrowthAnalyticsEngineProps {
   prioritizedKpis?: Record<string, { kpiName: string; kpiValue: string; channelName: string; deltaPercent?: number }>;
   onPrioritizeKpi?: (channelId: string, kpiId: string, kpiName: string, kpiValue: string, channelName: string) => void;
   onPrioritizeOpportunity?: (actionName: string, leverType: string, channelName: string) => void;
+  targetChannelId?: string | null;
 }
 
 export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
@@ -85,7 +86,8 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
   onNavigateTab,
   prioritizedKpis = {},
   onPrioritizeKpi,
-  onPrioritizeOpportunity
+  onPrioritizeOpportunity,
+  targetChannelId
 }) => {
   // Navigation & Segment selection
   const [activeMode, setActiveMode] = useState<EngineMode>('matrix');
@@ -114,6 +116,25 @@ export const GrowthAnalyticsEngine: React.FC<GrowthAnalyticsEngineProps> = ({
       setSelectedSegmentId(norm);
     }
   }, [activeTargetSegment]);
+
+  // Focus and scroll to target channel card when requested from other tabs
+  useEffect(() => {
+    if (targetChannelId) {
+      if (matrixDisplayMode === 'table') {
+        setMatrixDisplayMode('both');
+      }
+      setTimeout(() => {
+        const el = document.getElementById(`channel-card-${targetChannelId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          el.classList.add('ring-4', 'ring-[#429E69]', 'border-[#429E69]');
+          setTimeout(() => {
+            el.classList.remove('ring-4', 'ring-[#429E69]', 'border-[#429E69]');
+          }, 2000);
+        }
+      }, 150);
+    }
+  }, [targetChannelId]);
 
   const handleSelectSegment = (id: string) => {
     const norm = normalizeSegmentId(id);

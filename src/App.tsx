@@ -25,6 +25,7 @@ import { MonthlyMetricSnapshot, ActionAuditLog } from './reviewTypes';
 import { AnalyticsEngine } from './analyticsEngine';
 import { ReviewDashboard } from './components/ReviewDashboard';
 import { ActionAllocationDashboard } from './components/ActionAllocationDashboard';
+import { PersonaDeepDiveModal } from './components/PersonaDeepDiveModal';
 import { 
   ROLE_SPECIALIZATIONS, 
   RoleSpecializationId,
@@ -1016,6 +1017,22 @@ export default function App() {
   });
 
   const [prioritizedOpportunity, setPrioritizedOpportunity] = useState<{ actionName: string; leverType: string; channelName: string } | null>(null);
+  const [targetAnalyticsChannelId, setTargetAnalyticsChannelId] = useState<string | null>(null);
+
+  const handleAnalyzeChannel = (channelKey: string) => {
+    setTargetAnalyticsChannelId(channelKey);
+    setActiveTab('Analytics');
+    setTimeout(() => {
+      const el = document.getElementById(`channel-card-${channelKey}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.classList.add('ring-4', 'ring-[#429E69]', 'border-[#429E69]');
+        setTimeout(() => {
+          el.classList.remove('ring-4', 'ring-[#429E69]', 'border-[#429E69]');
+        }, 2000);
+      }
+    }, 150);
+  };
   const [archivedObjectives, setArchivedObjectives] = useState<MonthObjective[]>([]);
   const [uncoveredPersonaIds, setUncoveredPersonaIds] = useState<Record<string, boolean>>({
     'persona_millennials_0': true,
@@ -1024,6 +1041,7 @@ export default function App() {
     'persona_boomers_0': true,
     'persona_b2b_0': true
   });
+  const [selectedPersonaForModal, setSelectedPersonaForModal] = useState<{ persona: BuyerPersona; segmentName: string } | null>(null);
 
   const isObjectiveCompleted = (obj: MonthObjective | { id: string }): boolean => {
     if (obj.id === 'obj_automation_flywheel') {
@@ -1861,6 +1879,7 @@ export default function App() {
               gameState={gameState}
               activeTargetSegment={selectedSegments[0] || 'millennials'}
               prioritizedKpis={prioritizedKpis}
+              targetChannelId={targetAnalyticsChannelId}
               onPrioritizeKpi={(channelId, _kpiId, kpiName, kpiValue, channelName) => {
                 setPrioritizedKpis(prev => {
                   const updated = {
@@ -2010,31 +2029,70 @@ export default function App() {
                           </button>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                           {Object.entries(prioritizedKpis).map(([channelKey, kpi]: [string, any]) => (
-                            <div key={channelKey} className="p-2.5 rounded-xl bg-[var(--surface-muted)] border border-[#429E69]/30 flex flex-col justify-between">
+                            <div
+                              key={channelKey}
+                              className="p-3 rounded-xl bg-[var(--surface-muted)] hover:bg-[#E0F4ED]/40 border border-[#429E69]/30 hover:border-[#429E69] transition-all duration-200 flex flex-col justify-between group/kpicard shadow-xs"
+                            >
                               <div>
-                                <div className="flex items-center justify-between gap-1 mb-1">
-                                  <span className="text-xs font-bold uppercase text-[var(--ink-muted)] truncate">
+                                {/* Channel Category Tag & Prioritized Badge */}
+                                <div className="flex items-center justify-between gap-1 mb-1.5">
+                                  <span className="text-xs font-mono font-bold uppercase text-[var(--ink-muted)] truncate" title={kpi.channelName}>
                                     {kpi.channelName}
                                   </span>
-                                  <span className="px-1.5 py-0.5 rounded text-xs font-black bg-[#429E69] text-white">
+                                  <span className="px-1.5 py-0.5 rounded text-xs font-black bg-[#429E69] text-white shrink-0">
                                     Prioritized
                                   </span>
                                 </div>
-                                <span className="text-sm font-black font-mono text-[var(--ink)] block">
-                                  {kpi.kpiValue}
-                                </span>
-                                <span className="text-xs text-[var(--ink-muted)] block truncate mt-0.5">
+
+                                {/* Title of the Prioritized KPI Prominently Presented */}
+                                <h5 className="text-xs sm:text-sm font-black text-[var(--ink)] leading-snug line-clamp-2 min-h-[2.5rem]" title={kpi.kpiName}>
                                   {kpi.kpiName}
-                                </span>
+                                </h5>
+
+                                {/* Hover Details Tab for Number & Metric Details */}
+                                <div className="relative mt-2 group/tab">
+                                  <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[var(--canvas)] border border-[#429E69]/30 text-xs font-bold text-[#183A27] cursor-pointer hover:bg-[#E0F4ED] hover:border-[#429E69] transition-colors">
+                                    <span className="font-mono text-xs uppercase tracking-wider text-[var(--ink-muted)]">Benchmark</span>
+                                    <span className="font-mono font-black text-xs text-[#183A27] ml-1">
+                                      {kpi.kpiValue}
+                                    </span>
+                                  </div>
+
+                                  {/* Floating Hover Details Tab Popover */}
+                                  <div className="absolute left-0 bottom-full mb-1.5 hidden group-hover/tab:block z-30 w-56 p-3 rounded-xl bg-[#183A27] text-white text-xs shadow-xl border border-[#429E69]/40 pointer-events-none animate-in fade-in zoom-in-95">
+                                    <div className="flex items-center justify-between pb-1.5 border-b border-white/10 mb-2">
+                                      <span className="text-[11px] font-mono text-[#A3E3C8] uppercase font-bold">Prioritized KPI Details</span>
+                                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#429E69] text-white">Active</span>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                      <div>
+                                        <span className="text-[11px] text-white/70 block uppercase font-mono">Current Target Benchmark:</span>
+                                        <span className="text-base font-mono font-black text-white">{kpi.kpiValue}</span>
+                                      </div>
+                                      <div>
+                                        <span className="text-[11px] text-white/70 block uppercase font-mono">Prioritized Metric:</span>
+                                        <span className="text-xs font-medium text-white/95 leading-tight block">{kpi.kpiName}</span>
+                                      </div>
+                                      <div className="pt-1.5 border-t border-white/10">
+                                        <span className="text-[11px] text-[#A3E3C8] block font-mono">Channel: {kpi.channelName}</span>
+                                      </div>
+                                    </div>
+                                    <div className="absolute top-full left-6 -mt-1 border-4 border-transparent border-t-[#183A27]"></div>
+                                  </div>
+                                </div>
                               </div>
+
+                              {/* Button to Analyze Channel that navigates to specific channel analytics */}
                               <button
                                 type="button"
-                                onClick={() => setActiveTab('Tactics')}
-                                className="mt-2 text-xs font-bold uppercase tracking-wider text-[#429E69] hover:text-[#183A27] text-left"
+                                onClick={() => handleAnalyzeChannel(channelKey)}
+                                className="mt-3 text-xs font-bold uppercase tracking-wider text-[#429E69] hover:text-[#183A27] flex items-center gap-1 group-hover/kpicard:underline transition-colors"
+                                title={`Analyze ${kpi.channelName} in Analytics`}
                               >
-                                Optimize Channel →
+                                <span>Analyze Channel</span>
+                                <ArrowRight size={12} className="transition-transform group-hover/kpicard:translate-x-0.5" />
                               </button>
                             </div>
                           ))}
@@ -2070,108 +2128,6 @@ export default function App() {
                             </div>
                           </div>
                         )}
-
-                        {/* Phase 2: DURING (Capture, Nurture & Conversion) Strategic Levers Rollup */}
-                        <div className="p-3 rounded-xl bg-[#E0F4ED]/40 border border-[#429E69]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-lg bg-[#E0F4ED] border border-[#429E69]/30 flex items-center justify-center text-[#183A27] shrink-0 font-mono font-bold text-xs">
-                              2
-                            </div>
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs uppercase font-bold text-[#183A27] tracking-wider">
-                                  Phase 2 (During) Conversion Engine Status
-                                </span>
-                                <span className="px-1.5 py-0.5 rounded text-xs font-mono font-bold bg-[#429E69] text-white">
-                                  +{phase2State.totalConversionBoostPct.toFixed(1)}% Conversion Lift
-                                </span>
-                              </div>
-                              <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-                                {phase2State.activeLeadMagnets.length} Active Magnets • {phase2State.nurtureResonanceScore}% Nurture Resonance • {phase2State.activeConversionTactics.length} Closing Tactics • Guarantee: {phase2State.activeGuaranteeId.replace('guar_', '').toUpperCase()}
-                              </p>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCampaignInitialPhase('during');
-                              setCampaignViewMode('canvas');
-                              setActiveTab('Campaign');
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-[#429E69] hover:bg-[#2D6A4F] text-white font-bold text-xs transition-colors shrink-0 flex items-center gap-1 shadow-xs"
-                          >
-                            <span>Tune Phase 2 Levers</span>
-                            <ArrowRight size={11} />
-                          </button>
-                        </div>
-
-                        {/* Phase 3 (AFTER) Retention, LTV & Referral Status Bar */}
-                        <div className="pt-2 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-lg bg-[#E0F4ED] border border-[#429E69]/30 flex items-center justify-center text-[#183A27] shrink-0 font-mono font-bold text-xs">
-                              3
-                            </div>
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs uppercase font-bold text-[#183A27] tracking-wider">
-                                  Phase 3 (After) LTV Expansion & Referral Engine
-                                </span>
-                                <span className="px-1.5 py-0.5 rounded text-xs font-mono font-bold bg-[#183A27] text-white">
-                                  +{phase3State.totalLtvBoostPct.toFixed(1)}% LTV • -{phase3State.churnReductionPct.toFixed(1)}% Churn
-                                </span>
-                              </div>
-                              <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-                                {phase3State.activeExperienceTactics.length} CX Levers • {phase3State.activeRepeatTactics.length} Repeat Tactics • {phase3State.activeReferralTactics.length} Referral Programs • -{phase3State.totalCacReductionPct.toFixed(1)}% Blended CAC
-                              </p>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCampaignInitialPhase('after');
-                              setCampaignViewMode('canvas');
-                              setActiveTab('Campaign');
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-[#183A27] hover:opacity-90 text-white font-bold text-xs transition-colors shrink-0 flex items-center gap-1 shadow-xs"
-                          >
-                            <span>Tune Phase 3 Levers</span>
-                            <ArrowRight size={11} />
-                          </button>
-                        </div>
-
-                        {/* Phase 4 (SCALE) Marketing Machine & Autonomous Flywheel Status Bar */}
-                        <div className="pt-2 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-lg bg-[#E0F4ED] border border-[#429E69]/30 flex items-center justify-center text-[#183A27] shrink-0 font-mono font-bold text-xs">
-                              4
-                            </div>
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs uppercase font-bold text-[#183A27] tracking-wider">
-                                  Phase 4 (Scale) The Marketing Machine & Autonomous Flywheel
-                                </span>
-                                <span className="px-1.5 py-0.5 rounded text-xs font-mono font-bold bg-[#2D6A4F] text-white">
-                                  +{phase4State.reclaimedHours}h Reclaimed • x{phase4State.executionVelocityMultiplier.toFixed(2)} Velocity • {phase4State.ltvCacRatio.toFixed(1)}x LTV:CAC
-                                </span>
-                              </div>
-                              <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-                                {phase4State.activeWorkflows.length} Workflows • {phase4State.delegatedRoles.length} Delegated Leaders • {phase4State.paybackDays}d CAC Payback • +{phase4State.grossMarginBoostPct}% Margin
-                              </p>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCampaignInitialPhase('scale');
-                              setCampaignViewMode('canvas');
-                              setActiveTab('Campaign');
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-[#2D6A4F] hover:bg-[#183A27] text-white font-bold text-xs transition-colors shrink-0 flex items-center gap-1 shadow-xs"
-                          >
-                            <span>Tune Phase 4 Machine</span>
-                            <ArrowRight size={11} />
-                          </button>
-                        </div>
                       </div>
                     </div>
 
@@ -3074,7 +3030,11 @@ export default function App() {
                   />
 
                   <div className="grid grid-cols-1 gap-4">
-                    {SEGMENTS.map((item) => {
+                    {[...SEGMENTS].sort((a, b) => {
+                      const aSel = selectedSegments.includes(a.id);
+                      const bSel = selectedSegments.includes(b.id);
+                      return aSel === bSel ? 0 : aSel ? -1 : 1;
+                    }).map((item) => {
                       const isSelected = selectedSegments.includes(item.id);
                       const currentLevel = gameState.insightLevels[item.id] || 1;
                       const subMarkets = SEGMENT_SUB_MARKETS[item.id] || [];
@@ -3084,22 +3044,22 @@ export default function App() {
                           <div 
                             key={item.id} 
                             onClick={() => handleSelectSegment(item.id)}
-                            className="p-6 rounded-2xl bg-slate-900 text-white border-2 border-emerald-400 shadow-xl ring-2 ring-emerald-500/20 cursor-pointer transition-all space-y-4"
+                            className="p-6 rounded-2xl bg-[#0c1a14] text-white border-2 border-[#429E69] shadow-xl ring-2 ring-[#429E69]/30 cursor-pointer transition-all space-y-4"
                           >
                             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                               <div className="space-y-1">
                                 <div className="flex items-center gap-2.5">
-                                  <h4 className="text-base font-extrabold text-white font-poppins">{item.name}</h4>
-                                  <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-500 text-slate-950 flex items-center gap-1">
+                                  <h4 className="text-base font-extrabold !text-white font-poppins">{item.name}</h4>
+                                  <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-[#429E69] text-white flex items-center gap-1">
                                     <CheckCircle2 size={12} /> Active Focus
                                   </span>
                                 </div>
-                                <p className="text-xs text-slate-200 leading-relaxed max-w-2xl">{item.desc}</p>
+                                <p className="text-xs text-white/90 leading-relaxed max-w-2xl">{item.desc}</p>
                               </div>
 
-                              <div className="flex items-center gap-2 bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl shrink-0">
-                                <span className="text-[10px] text-slate-300 font-bold uppercase tracking-wider">Insight LVL</span>
-                                <span className="text-xs text-emerald-400 font-black">{currentLevel}</span>
+                              <div className="flex items-center gap-2 bg-[#183A27] border border-[#429E69]/40 px-3 py-1.5 rounded-xl shrink-0">
+                                <span className="text-xs text-white/70 font-bold uppercase tracking-wider">Insight LVL</span>
+                                <span className="text-xs text-[#A3E3C8] font-black">{currentLevel}</span>
                               </div>
                             </div>
                             
@@ -3112,20 +3072,20 @@ export default function App() {
                                     key={level} 
                                     className={`p-3.5 rounded-xl border transition-all flex gap-3 items-start ${
                                       isUnlocked 
-                                        ? 'bg-slate-800/95 border-slate-700 text-slate-100 shadow-xs' 
-                                        : 'bg-slate-800/40 border-dashed border-slate-700 text-slate-400 opacity-60'
+                                        ? 'bg-[#183A27] border-[#429E69]/40 text-white shadow-xs' 
+                                        : 'bg-[#183A27]/25 border-dashed border-[#429E69]/20 text-white/50 opacity-60'
                                     }`}
                                   >
                                     {isUnlocked ? (
-                                      <Unlock size={14} className="text-emerald-400 mt-0.5 shrink-0" />
+                                      <Unlock size={14} className="text-[#A3E3C8] mt-0.5 shrink-0" />
                                     ) : (
-                                      <Lock size={14} className="text-slate-500 mt-0.5 shrink-0" />
+                                      <Lock size={14} className="text-white/40 mt-0.5 shrink-0" />
                                     )}
                                     <div className="flex flex-col">
-                                      <span className={`text-[10px] font-bold uppercase tracking-wider mb-1 font-mono ${isUnlocked ? 'text-emerald-400' : 'text-slate-400'}`}>
+                                      <span className={`text-xs font-bold uppercase tracking-wider mb-1 font-mono ${isUnlocked ? 'text-[#A3E3C8]' : 'text-white/40'}`}>
                                         {level === 1 ? 'Core Behavior' : level === 2 ? 'Channel Response' : 'Seasonality & Offers'}
                                       </span>
-                                      <span className="text-xs text-slate-100 leading-relaxed font-normal">
+                                      <span className="text-xs text-white/90 leading-relaxed font-normal">
                                         {isUnlocked ? (item as any).insights[level] : 'Reach deeper insight levels in this segment to reveal.'}
                                       </span>
                                     </div>
@@ -3135,18 +3095,18 @@ export default function App() {
                             </div>
 
                             {/* SEGMENTATION (BUYER PERSONAS) */}
-                            <div className="pt-3 border-t border-slate-800 space-y-3">
+                            <div className="pt-3 border-t border-[#429E69]/30 space-y-3">
                               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                                 <div>
-                                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
-                                    <Sparkles size={13} className="text-emerald-400" />
+                                  <span className="text-xs font-bold uppercase tracking-wider text-[#A3E3C8] flex items-center gap-1.5">
+                                    <Sparkles size={13} className="text-[#429E69]" />
                                     <span>Segmentation (Buyer Personas)</span>
                                   </span>
-                                  <p className="text-[10px] text-slate-300 mt-0.5">
+                                  <p className="text-xs text-white/80 mt-0.5">
                                     Relevant buyer personas in this target market. Uncover them as you simulate and complete goals to discover problem-solving keywords.
                                   </p>
                                 </div>
-                                <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 self-start sm:self-auto">
+                                <span className="text-xs font-mono text-[#A3E3C8] bg-[#183A27] px-2.5 py-0.5 rounded border border-[#429E69]/30 self-start sm:self-auto">
                                   {subMarkets.length} Buyer Personas Mapped
                                 </span>
                               </div>
@@ -3154,40 +3114,71 @@ export default function App() {
                               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 {subMarkets.map((sub, sIdx) => {
                                   const persona = sub as BuyerPersona;
-                                  const isUncovered = sIdx === 0 || !!uncoveredPersonaIds[persona.id] || gameState.turn > sIdx || currentLevel > sIdx;
+                                  
+                                  // Unlock requirements tied to goals & simulation milestones
+                                  const unlockConditions: Record<number, { text: string; check: () => boolean }> = {
+                                    0: {
+                                      text: 'Default Solo Focus',
+                                      check: () => true
+                                    },
+                                    1: {
+                                      text: 'Requires Insight Level 2 or Month 2 Simulation (MQLs ≥ 100)',
+                                      check: () => currentLevel >= 2 || gameState.turn >= 2 || gameState.kpis.mqls >= 100
+                                    },
+                                    2: {
+                                      text: 'Requires Insight Level 3 or Month 3 Simulation (Revenue ≥ $50,000)',
+                                      check: () => currentLevel >= 3 || gameState.turn >= 3 || gameState.revenue >= 50000
+                                    }
+                                  };
+
+                                  const condition = unlockConditions[sIdx] || { text: 'Complete goals to unlock', check: () => false };
+                                  const requirementMet = condition.check();
+                                  const isUncovered = sIdx === 0 || !!uncoveredPersonaIds[persona.id] || requirementMet;
 
                                   if (!isUncovered) {
                                     return (
                                       <div
                                         key={sIdx}
-                                        className="p-3.5 rounded-xl bg-slate-800/40 border-2 border-dashed border-slate-700 text-slate-400 flex flex-col justify-between space-y-2.5 opacity-80"
+                                        className="p-4 rounded-xl bg-[#10271c]/70 border-2 border-dashed border-[#429E69]/30 text-white/70 flex flex-col justify-between space-y-3"
                                       >
-                                        <div className="space-y-1">
+                                        <div className="space-y-1.5">
                                           <div className="flex items-center justify-between">
-                                            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                                            <span className="text-xs font-mono uppercase tracking-wider text-white/60">
                                               Persona {sIdx + 1} • Covered
                                             </span>
-                                            <Lock size={12} className="text-slate-400" />
+                                            <Lock size={14} className="text-white/50" />
                                           </div>
-                                          <h5 className="text-xs font-bold text-slate-300">
+                                          <h5 className="text-xs sm:text-sm font-black !text-white leading-snug">
                                             {persona.label}
                                           </h5>
-                                          <span className="text-[9px] font-mono text-slate-400 block">
-                                            {persona.size}
+                                          <span className="text-xs font-mono text-[#A3E3C8] block font-bold">
+                                            {persona.size} in CRM
                                           </span>
+
+                                          <div className="p-2.5 rounded-lg bg-[#0c1a14] border border-[#429E69]/30 text-xs text-white/80 space-y-1 mt-2">
+                                            <span className="text-[11px] font-mono text-[#A3E3C8] uppercase font-bold block">Unlock Condition:</span>
+                                            <p className="leading-snug text-white/90">{condition.text}</p>
+                                          </div>
                                         </div>
 
-                                        <button
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            setUncoveredPersonaIds(prev => ({ ...prev, [persona.id]: true }));
-                                          }}
-                                          className="w-full py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-600 text-[10px] font-bold transition-all flex items-center justify-center gap-1.5"
-                                        >
-                                          <Unlock size={11} />
-                                          <span>Uncover Persona</span>
-                                        </button>
+                                        {requirementMet ? (
+                                          <button
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              setUncoveredPersonaIds(prev => ({ ...prev, [persona.id]: true }));
+                                            }}
+                                            className="w-full py-2 px-3 rounded-lg bg-[#429E69] hover:bg-[#2D6A4F] text-white text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 shadow-md animate-pulse"
+                                          >
+                                            <Unlock size={12} />
+                                            <span>Unlock Persona (Goal Met!)</span>
+                                          </button>
+                                        ) : (
+                                          <div className="w-full py-2 px-2.5 rounded-lg bg-[#0c1a14] text-white/50 border border-white/10 text-xs font-mono text-center flex items-center justify-center gap-1.5">
+                                            <Lock size={12} />
+                                            <span>Locked: Complete Goals</span>
+                                          </div>
+                                        )}
                                       </div>
                                     );
                                   }
@@ -3195,70 +3186,66 @@ export default function App() {
                                   return (
                                     <div 
                                       key={sIdx} 
-                                      className="p-3.5 rounded-xl bg-slate-800/90 border-2 border-emerald-500/40 shadow-sm flex flex-col justify-between space-y-2.5 transition-all hover:border-emerald-400"
+                                      className="p-4 rounded-xl bg-[#183A27] border-2 border-[#429E69] shadow-md flex flex-col justify-between space-y-3 transition-all hover:border-[#A3E3C8]"
                                     >
                                       <div className="space-y-2">
                                         <div className="flex items-center justify-between gap-1">
-                                          <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-emerald-400">
+                                          <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#A3E3C8]">
                                             Uncovered Persona
                                           </span>
-                                          <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-bold">
+                                          <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#429E69] text-white font-bold">
                                             {persona.priority}
                                           </span>
                                         </div>
 
                                         <div>
-                                          <h5 className="text-xs font-black text-white leading-snug">
+                                          <h5 className="text-xs sm:text-sm font-black !text-white leading-snug">
                                             {persona.label}
                                           </h5>
-                                          <span className="text-[10px] font-mono text-slate-300">
-                                            {persona.size}
+                                          <span className="text-xs font-mono text-[#A3E3C8] block font-bold mt-0.5">
+                                            CRM Share: {persona.size}
                                           </span>
                                         </div>
 
                                         {/* Core Pain */}
-                                        <div className="text-xs text-slate-200 bg-slate-900/60 p-2 rounded-lg border border-slate-700/60 space-y-0.5">
+                                        <div className="text-xs text-white bg-[#0c1a14]/80 p-3 rounded-lg border border-[#429E69]/30 space-y-1">
                                           <span className="text-xs font-bold uppercase text-[#E0F4ED] block">
                                             Core Pain Point:
                                           </span>
-                                          <p className="leading-relaxed">
+                                          <p className="leading-relaxed text-white/90">
                                             {persona.corePain}
                                           </p>
                                         </div>
-
-                                        {/* Search Pains / Keywords */}
-                                        <div className="space-y-1">
-                                          <span className="text-xs font-bold uppercase text-emerald-300 block">
-                                            Search Keywords (Pains to Address):
-                                          </span>
-                                          <div className="flex flex-wrap gap-1">
-                                            {persona.searchPains.map(kw => (
-                                              <span key={kw} className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-slate-900 border border-slate-700 text-slate-300">
-                                                {kw}
-                                              </span>
-                                            ))}
-                                          </div>
-                                        </div>
-
-                                        {/* Buying Triggers */}
-                                        <div className="text-[10px] text-slate-300">
-                                          <strong className="text-slate-200">Buying Trigger: </strong>
-                                          <span>{persona.buyingTriggers}</span>
-                                        </div>
                                       </div>
 
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleAddKeywordsToActiveOffer(persona.searchPains);
-                                        }}
-                                        className="w-full mt-2 py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-[10px] uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 shadow-sm"
-                                        title="Directly add these pain keywords into your active offer and campaign!"
-                                      >
-                                        <Sparkles size={11} />
-                                        <span>+ Add Keywords to Active Offer</span>
-                                      </button>
+                                      <div className="space-y-1.5 pt-1 border-t border-[#429E69]/30">
+                                        {/* Click to open extra information modal */}
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setSelectedPersonaForModal({ persona, segmentName: item.name });
+                                          }}
+                                          className="w-full py-2 px-3 rounded-lg bg-[#0c1a14] hover:bg-[#10271c] text-[#A3E3C8] hover:text-white border border-[#429E69]/50 text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm"
+                                          title="View full persona intelligence: positioning, product tie-ins, CRM revenue, seasonality, channels, and customer feedback"
+                                        >
+                                          <Sparkles size={12} className="text-[#429E69]" />
+                                          <span>Deep-Dive Persona Intelligence →</span>
+                                        </button>
+
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleAddKeywordsToActiveOffer(persona.searchPains);
+                                          }}
+                                          className="w-full py-1.5 px-2 rounded-lg bg-[#429E69] hover:bg-[#2D6A4F] text-white font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 shadow-sm"
+                                          title="Directly add these pain keywords into your active offer and campaign!"
+                                        >
+                                          <Sparkles size={11} />
+                                          <span>+ Add Keywords to Active Offer</span>
+                                        </button>
+                                      </div>
                                     </div>
                                   );
                                 })}
@@ -4692,6 +4679,24 @@ export default function App() {
         onOpenCurriculum={() => {
           setIsSettingsModalOpen(false);
           setIsCurriculumModalOpen(true);
+        }}
+      />
+
+      {/* Buyer Persona Intelligence Deep-Dive Modal */}
+      <PersonaDeepDiveModal
+        persona={selectedPersonaForModal?.persona || null}
+        segmentName={selectedPersonaForModal?.segmentName || ''}
+        isOpen={!!selectedPersonaForModal}
+        onClose={() => setSelectedPersonaForModal(null)}
+        catalog={catalog}
+        campaigns={campaigns}
+        activeTacticIds={activeTacticIds}
+        onAddKeywordsToOffer={(kws) => {
+          handleAddKeywordsToActiveOffer(kws);
+        }}
+        onNavigateTab={(tab) => {
+          setSelectedPersonaForModal(null);
+          setActiveTab(tab);
         }}
       />
 

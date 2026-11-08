@@ -45,25 +45,25 @@ button, input, select, textarea, p, span, div, table, th, td {
 h1 {
   font-size: 1.5rem; /* 24px */
   font-weight: 800;
-  color: var(--ink);
+  color: inherit;
 }
 
 h2 {
   font-size: 1.25rem; /* 20px */
   font-weight: 700;
-  color: var(--ink);
+  color: inherit;
 }
 
 h3 {
   font-size: 1.125rem; /* 18px */
   font-weight: 700;
-  color: var(--ink);
+  color: inherit;
 }
 
 h4, h5, h6 {
   font-size: 1rem; /* 16px standard */
   font-weight: 600;
-  color: var(--ink);
+  color: inherit;
 }
 
 /* Minimum font rule: never drop below 12px */
